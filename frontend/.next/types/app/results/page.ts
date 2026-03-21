@@ -1,4 +1,4 @@
-// File: C:\Users\acer\Desktop\Neutrons\frontend\app\results\page.tsx
+// File: /Users/naish/Desktop/Coding/Neutrons9/Neutrons/frontend/app/results/page.tsx
 import * as entry from '../../../../app/results/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

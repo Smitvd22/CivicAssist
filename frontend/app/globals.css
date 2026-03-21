@@ -2,6 +2,85 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  min-height: 100vh;
+@layer base {
+  body {
+    background-color: theme('colors.surface');
+    color: theme('colors.onSurface');
+    font-family: theme('fontFamily.body');
+    min-height: 100vh;
+  }
 }
+
+/* Typography styles from design */
+.display-lg {
+  font-family: theme('fontFamily.display');
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.headline-lg {
+  font-family: theme('fontFamily.display');
+  font-size: 2.5rem;
+  font-weight: 600;
+}
+
+.headline-md {
+  font-family: theme('fontFamily.display');
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.headline-sm {
+  font-family: theme('fontFamily.display');
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.body-md {
+  font-family: theme('fontFamily.body');
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.body-sm {
+  font-family: theme('fontFamily.body');
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.label-text {
+  font-family: theme('fontFamily.body');
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: theme('colors.onSurfaceVariant');
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
