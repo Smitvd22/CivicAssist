@@ -1,39 +1,908 @@
-body {
-  font-family: 'Segoe UI', sans-serif;
-  min-width: 220px;
-  margin: 0;
-  padding: 16px;
-  background: #f8fafc;
-  color: #0f172a;
+/* ═══════════════════════════════════════════════════════════════════
+   MITRA Policy Simplifier — Injected Styles
+   All classes are prefixed with "mitra-" to avoid conflicts with host page.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── Floating Trigger Button ───────────────────────────────────────── */
+#mitra-trigger-btn {
+  position: fixed;
+  z-index: 2147483646;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  border-radius: 24px;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(102, 126, 234, 0.6);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  letter-spacing: 0.2px;
+  animation: mitra-btn-pop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  pointer-events: all;
 }
 
-main {
+#mitra-trigger-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 28px rgba(102, 126, 234, 0.75);
+}
+
+#mitra-trigger-btn:active {
+  transform: scale(0.97);
+}
+
+#mitra-trigger-btn .mitra-btn-icon {
+  font-size: 15px;
+  animation: mitra-sparkle 2s ease-in-out infinite;
+}
+
+@keyframes mitra-btn-pop {
+  from { opacity: 0; transform: scale(0.7) translateY(6px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes mitra-sparkle {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50%       { transform: rotate(12deg) scale(1.15); }
+}
+
+/* ── Side Panel Overlay ─────────────────────────────────────────────── */
+#mitra-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 400px;
+  height: 100vh;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: linear-gradient(180deg, #0f0c29 0%, #1a1a3e 40%, #141428 100%);
+  border-left: 1px solid rgba(102, 126, 234, 0.3);
+  box-shadow: -8px 0 60px rgba(0, 0, 0, 0.6);
+  transform: translateX(100%);
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+#mitra-panel.mitra-panel-open {
+  transform: translateX(0);
+}
+
+/* Panel drag handle area */
+#mitra-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: grab;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+#mitra-panel-header:active { cursor: grabbing; }
+
+.mitra-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mitra-logo-icon {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 900;
+  color: white;
+  box-shadow: 0 2px 12px rgba(102, 126, 234, 0.5);
+}
+
+.mitra-logo-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.mitra-logo-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.5px;
+}
+
+.mitra-logo-tagline {
+  font-size: 10px;
+  color: rgba(255,255,255,0.45);
+  letter-spacing: 0.3px;
+}
+
+.mitra-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mitra-icon-btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.mitra-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+/* ── Panel Content ──────────────────────────────────────────────────── */
+#mitra-panel-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scroll-behavior: smooth;
+}
+
+#mitra-panel-content::-webkit-scrollbar {
+  width: 4px;
+}
+
+#mitra-panel-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#mitra-panel-content::-webkit-scrollbar-thumb {
+  background: rgba(102, 126, 234, 0.4);
+  border-radius: 4px;
+}
+
+/* ── Selected Text Preview ───────────────────────────────────────────── */
+.mitra-selected-preview {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.mitra-preview-label {
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.4);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+.mitra-preview-text {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.65);
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ── Loading Skeleton ────────────────────────────────────────────────── */
+.mitra-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.mitra-loading-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.mitra-loading-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+  animation: mitra-pulse 1.5s ease-in-out infinite;
+}
+
+.mitra-loading-text {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.mitra-skeleton {
+  height: 14px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.06) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.06) 75%);
+  background-size: 200% 100%;
+  border-radius: 8px;
+  animation: mitra-shimmer 1.5s ease-in-out infinite;
+}
+
+.mitra-skeleton:nth-child(2) { width: 90%; }
+.mitra-skeleton:nth-child(3) { width: 75%; }
+.mitra-skeleton:nth-child(4) { width: 85%; }
+.mitra-skeleton:nth-child(5) { width: 60%; }
+
+.mitra-typing-dots {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.mitra-typing-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  animation: mitra-typing 1.4s ease-in-out infinite;
+}
+
+.mitra-typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.mitra-typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes mitra-shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes mitra-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.6; }
+}
+
+@keyframes mitra-typing {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40%           { transform: scale(1);   opacity: 1; }
+}
+
+/* ── Conversation Cards ─────────────────────────────────────────────── */
+.mitra-chat-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: mitra-slide-up 0.35s ease;
+}
+
+@keyframes mitra-slide-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.mitra-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.mitra-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  border-radius: 16px 16px 0 0;
+}
+
+.mitra-card-summary::before  { background: linear-gradient(90deg, #667eea, #764ba2); }
+.mitra-card-keys::before     { background: linear-gradient(90deg, #f093fb, #f5576c); }
+.mitra-card-means::before    { background: linear-gradient(90deg, #4facfe, #00f2fe); }
+.mitra-card-example::before  { background: linear-gradient(90deg, #43e97b, #38f9d7); }
+.mitra-card-followup::before { background: linear-gradient(90deg, #fa709a, #fee140); }
+
+.mitra-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.mitra-card-emoji {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.mitra-card-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.mitra-card-body {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.7;
+}
+
+.mitra-bullet-list {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-h1 {
-  font-size: 18px;
-  margin: 0;
+.mitra-bullet-list li {
+  display: flex;
+  gap: 8px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.6;
 }
 
-.caption {
-  font-size: 12px;
-  color: #475569;
+.mitra-bullet-list li::before {
+  content: '▸';
+  color: #667eea;
+  margin-top: 1px;
+  flex-shrink: 0;
 }
 
-button {
-  background: #1f6feb;
-  border: none;
+.mitra-steps-list {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  counter-reset: mitra-step;
+}
+
+.mitra-steps-list li {
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.6;
+  counter-increment: mitra-step;
+}
+
+.mitra-steps-list li::before {
+  content: counter(mitra-step);
+  min-width: 22px;
+  height: 22px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
   color: white;
-  padding: 10px 12px;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ── Action Buttons Bar ─────────────────────────────────────────────── */
+#mitra-action-bar {
+  padding: 14px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(0, 0, 0, 0.2);
+  flex-shrink: 0;
+}
+
+.mitra-action-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mitra-action-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.8);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.mitra-action-btn:hover {
+  background: rgba(102, 126, 234, 0.2);
+  border-color: rgba(102, 126, 234, 0.4);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.mitra-action-btn:active {
+  transform: translateY(0);
+}
+
+.mitra-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.mitra-action-btn-icon {
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+/* ── Custom Freeform Prompt Row ─────────────────────────────────────── */
+.mitra-custom-prompt-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.mitra-custom-input {
+  flex: 1;
+  padding: 9px 14px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.mitra-custom-input::placeholder {
+  color: rgba(255, 255, 255, 0.25);
+}
+
+.mitra-custom-input:focus {
+  border-color: rgba(102, 126, 234, 0.6);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
+}
+
+.mitra-custom-send-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 10px rgba(102, 126, 234, 0.35);
+}
+
+.mitra-custom-send-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 16px rgba(102, 126, 234, 0.5);
+}
+
+.mitra-custom-send-btn:active {
+  transform: scale(0.96);
+}
+
+.mitra-custom-send-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+
+/* ── Language Selector (in panel header) ───────────────────────── */
+.mitra-lang-select {
+  display: flex;
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 8px;
+  overflow: hidden;
+  margin-right: 4px;
+}
+
+.mitra-lang-opt {
+  padding: 5px 10px;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.4);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.5px;
+}
+
+.mitra-lang-opt.mitra-lang-opt-active {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+}
+
+/* ── Per-Card Listen Button ───────────────────────────────── */
+.mitra-card-footer {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.mitra-card-listen-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  color: rgba(255, 255, 255, 0.65);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mitra-card-listen-btn:hover {
+  background: rgba(102, 126, 234, 0.2);
+  border-color: rgba(102, 126, 234, 0.4);
+  color: #fff;
+}
+
+.mitra-card-listen-btn.mitra-card-listen-btn-active {
+  background: rgba(67, 233, 123, 0.15);
+  border-color: rgba(67, 233, 123, 0.4);
+  color: #43e97b;
+  animation: mitra-tts-pulse 2s ease-in-out infinite;
+}
+
+@keyframes mitra-tts-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(67, 233, 123, 0.3); }
+  50%       { box-shadow: 0 0 0 6px rgba(67, 233, 123, 0); }
+}
+
+/* Lang toggle */
+.mitra-lang-toggle {
+  display: flex;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.mitra-lang-btn {
+  flex: 1;
+  padding: 8px 6px;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.5);
+  font-family: inherit;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
+  transition: all 0.2s;
 }
 
-.status {
+.mitra-lang-btn.mitra-lang-active {
+  background: rgba(102, 126, 234, 0.25);
+  color: #fff;
+}
+
+/* ── Error & Empty States ────────────────────────────────────────────── */
+.mitra-error-card {
+  background: rgba(245, 87, 108, 0.1);
+  border: 1px solid rgba(245, 87, 108, 0.3);
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
+}
+
+.mitra-error-icon { font-size: 28px; margin-bottom: 8px; }
+
+.mitra-error-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f5576c;
+  margin-bottom: 6px;
+}
+
+.mitra-error-msg {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 1.6;
+}
+
+.mitra-error-action {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 7px 16px;
+  background: rgba(245, 87, 108, 0.15);
+  border: 1px solid rgba(245, 87, 108, 0.3);
+  border-radius: 8px;
+  color: #f5576c;
   font-size: 12px;
-  color: #475569;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  font-family: inherit;
+}
+
+.mitra-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  padding: 40px 24px;
+  gap: 14px;
+}
+
+.mitra-empty-icon {
+  font-size: 48px;
+  opacity: 0.7;
+}
+
+.mitra-empty-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.3;
+}
+
+.mitra-empty-subtitle {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.45);
+  line-height: 1.6;
+  max-width: 260px;
+}
+
+.mitra-empty-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+  width: 100%;
+  text-align: left;
+}
+
+.mitra-empty-step-num {
+  width: 24px;
+  height: 24px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: white;
+  flex-shrink: 0;
+}
+
+.mitra-empty-step-text {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 1.5;
+}
+
+/* ── Topic Badge ────────────────────────────────────────────────────── */
+.mitra-topic-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  background: linear-gradient(135deg, rgba(102, 126, 234, 0.15), rgba(118, 75, 162, 0.15));
+  border: 1px solid rgba(102, 126, 234, 0.25);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  letter-spacing: 0.3px;
+  animation: mitra-slide-up 0.4s ease;
+}
+
+/* ── Divider ────────────────────────────────────────────────────────── */
+.mitra-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.06);
+  margin: 4px 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   FORM AUTOFILL STYLES
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── Floating Autofill Button ─────────────────────────────────────────── */
+#mitra-form-btn {
+  position: fixed;
+  z-index: 2147483646;
+  bottom: 24px;
+  left: 24px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  background: linear-gradient(135deg, #43e97b, #38f9d7);
+  color: #0a2015;
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  border: none;
+  border-radius: 24px;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(67, 233, 123, 0.5);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  animation: mitra-btn-pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+#mitra-form-btn:hover {
+  transform: scale(1.05) translateY(-2px);
+  box-shadow: 0 6px 28px rgba(67, 233, 123, 0.65);
+}
+
+#mitra-form-btn:active { transform: scale(0.97); }
+
+/* ── Field Hover Tooltip ──────────────────────────────────────────────── */
+#mitra-field-tooltip {
+  position: fixed;
+  z-index: 2147483645;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(15, 12, 41, 0.95);
+  border: 1px solid rgba(102, 126, 234, 0.4);
+  border-radius: 8px;
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+  max-width: 240px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+  animation: mitra-slide-up 0.15s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mitra-tip-icon { font-size: 13px; flex-shrink: 0; }
+
+/* ── Form Field List (in autofill panel) ──────────────────────────────── */
+.mitra-form-field-list {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mitra-form-field-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 8px;
+  cursor: default;
+}
+
+.mitra-form-field-label {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mitra-form-field-type {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px 7px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+/* Actions group (type badge + explain button) */
+.mitra-form-field-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* ❓ Explain Field Button */
+.mitra-explain-field-btn {
+  padding: 3px 9px;
+  background: rgba(102, 126, 234, 0.15);
+  border: 1px solid rgba(102, 126, 234, 0.3);
+  border-radius: 20px;
+  color: rgba(255, 255, 255, 0.75);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.mitra-explain-field-btn:hover {
+  background: rgba(102, 126, 234, 0.3);
+  border-color: rgba(102, 126, 234, 0.6);
+  color: #fff;
+  transform: scale(1.04);
+}
+
+.mitra-explain-field-btn:active {
+  transform: scale(0.97);
+}
+
+
+/* ── Autofill Trigger Button (inside panel card) ──────────────────────── */
+.mitra-autofill-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  background: linear-gradient(135deg, #43e97b, #38f9d7);
+  border: none;
+  border-radius: 12px;
+  color: #0a2015;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 3px 12px rgba(67, 233, 123, 0.35);
+}
+
+.mitra-autofill-trigger-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 18px rgba(67, 233, 123, 0.5);
+}
+
+.mitra-autofill-trigger-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
 }
