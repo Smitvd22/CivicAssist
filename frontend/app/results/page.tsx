@@ -23,10 +23,10 @@ function ResultsContent() {
   const [results, setResults] = useState<MatchResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [showEligibleOnly, setShowEligibleOnly] = useState(false);
   const [selectedComplexity, setSelectedComplexity] = useState('All');
   const [selectedGender, setSelectedGender] = useState('All');
   const [selectedAgeRange, setSelectedAgeRange] = useState('All');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   useEffect(() => {
     async function load() {
@@ -54,9 +54,15 @@ function ResultsContent() {
   }, [searchParams]);
 
   const categories = Array.from(new Set(results.flatMap(r => r.scheme.scheme_category || [])));
+  const allTags = Array.from(new Set(results.flatMap(r => r.scheme.tags || [])));
+
+  const handleTagToggle = (tag: string) => {
+    setSelectedTags(prev =>
+      prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
+    );
+  };
 
   const filtered = results.filter(r => {
-    if (showEligibleOnly && !r.eligible) return false;
     if (selectedCategory !== 'All' && !(r.scheme.scheme_category || []).includes(selectedCategory)) return false;
     if (selectedComplexity !== 'All' && (r.scheme.application_complexity || '').toLowerCase() !== selectedComplexity.toLowerCase()) return false;
     if (selectedGender !== 'All') {
@@ -64,6 +70,10 @@ function ResultsContent() {
       if (!genders.includes('All') && !genders.includes(selectedGender)) return false;
     }
     if (selectedAgeRange !== 'All' && !ageInRange(r.scheme.age_criteria, selectedAgeRange)) return false;
+    if (selectedTags.length > 0) {
+      const schemeTags = r.scheme.tags || [];
+      if (!selectedTags.some(t => schemeTags.includes(t))) return false;
+    }
     return true;
   });
 
@@ -71,7 +81,6 @@ function ResultsContent() {
 
   return (
     <div className="flex flex-col gap-10">
-      {/* Header */}
       <div>
         <h1 className="display-lg text-primary text-glow drop-shadow-[0_0_40px_rgba(68,216,241,0.3)]">
           Your Results
@@ -91,14 +100,17 @@ function ResultsContent() {
             categories={categories}
             selectedCategory={selectedCategory}
             onCategoryChange={setSelectedCategory}
-            showEligibleOnly={showEligibleOnly}
-            onEligibleToggle={setShowEligibleOnly}
+            showEligibleOnly={false}
+            onEligibleToggle={() => {}}
             selectedComplexity={selectedComplexity}
             onComplexityChange={setSelectedComplexity}
             selectedGender={selectedGender}
             onGenderChange={setSelectedGender}
             selectedAgeRange={selectedAgeRange}
             onAgeRangeChange={setSelectedAgeRange}
+            tags={allTags}
+            selectedTags={selectedTags}
+            onTagToggle={handleTagToggle}
           />
 
           <div className="space-y-6">

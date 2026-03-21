@@ -14,131 +14,137 @@ interface FilterSidebarProps {
   onGenderChange: (g: string) => void;
   selectedAgeRange: string;
   onAgeRangeChange: (r: string) => void;
+  tags: string[];
+  selectedTags: string[];
+  onTagToggle: (tag: string) => void;
 }
 
 const AGE_RANGES = ['All', '1-10', '11-20', '21-40', '41-60', '60+'];
 const GENDER_OPTIONS = ['All', 'Male', 'Female'];
 const COMPLEXITY_OPTIONS = ['All', 'Low', 'Medium', 'High'];
 
+const INITIAL_VISIBLE = 4;
+
+function FilterChip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`border border-transparent rounded-full px-4 py-2 font-body text-xs font-medium transition-all duration-300 ${
+        active
+          ? 'bg-primary text-onPrimary shadow-[0_0_15px_rgba(68,216,241,0.25)] border-white/10'
+          : 'bg-surfaceContainerHigh text-onSurface hover:bg-surfaceContainerHighest'
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
+function CollapsibleChipGroup({
+  items,
+  selected,
+  onSelect,
+  isMulti = false,
+}: {
+  items: string[];
+  selected: string | string[];
+  onSelect: (item: string) => void;
+  isMulti?: boolean;
+}) {
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll ? items : items.slice(0, INITIAL_VISIBLE);
+  const hiddenCount = items.length - INITIAL_VISIBLE;
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {visible.map(item => (
+        <FilterChip
+          key={item}
+          label={item}
+          active={isMulti ? (selected as string[]).includes(item) : selected === item}
+          onClick={() => onSelect(item)}
+        />
+      ))}
+      {hiddenCount > 0 && (
+        <button
+          onClick={() => setShowAll(!showAll)}
+          className="rounded-full px-4 py-2 font-body text-xs font-medium text-primary border border-primary/20 hover:bg-primary/10 transition-all"
+        >
+          {showAll ? 'Show Less' : `+${hiddenCount} More`}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function FilterSidebar({
   categories,
   selectedCategory,
   onCategoryChange,
-  showEligibleOnly,
-  onEligibleToggle,
   selectedComplexity,
   onComplexityChange,
   selectedGender,
   onGenderChange,
   selectedAgeRange,
   onAgeRangeChange,
+  tags,
+  selectedTags,
+  onTagToggle,
 }: FilterSidebarProps) {
-  const [expanded, setExpanded] = useState(true);
-
   return (
-    <div className="bg-surfaceContainer p-8 rounded-[1.5rem] sticky top-12 border border-outlineGhost shadow-[inset_0_0_40px_rgba(0,0,0,0.2)]">
-      <div className="flex items-center justify-between mb-8">
-        <h3 className="headline-sm">Filters</h3>
-        <button
-          onClick={() => setExpanded(!expanded)}
-          className="lg:hidden text-onSurfaceVariant text-sm font-body"
-        >
-          {expanded ? 'Hide' : 'Show'}
-        </button>
-      </div>
+    <div className="bg-surfaceContainer p-6 rounded-[1.5rem] border border-outlineGhost shadow-[inset_0_0_40px_rgba(0,0,0,0.2)] max-h-[calc(100vh-6rem)] overflow-y-auto lg:sticky lg:top-12 scrollbar-thin">
+      <h3 className="headline-sm mb-6">Filters</h3>
 
-      <div className={`${expanded ? 'block' : 'hidden lg:block'} space-y-7`}>
+      <div className="space-y-6">
         {/* Category */}
         <div>
-          <label className="label-text block mb-3">Category</label>
-          <div className="flex flex-wrap gap-2">
-            {['All', ...categories].map(cat => (
-              <button
-                key={cat}
-                onClick={() => onCategoryChange(cat)}
-                className={`border border-transparent rounded-full px-4 py-2 font-body text-xs font-medium transition-all duration-300 ${
-                  selectedCategory === cat
-                    ? 'bg-primary text-onPrimary shadow-[0_0_15px_rgba(68,216,241,0.25)] border-white/10'
-                    : 'bg-surfaceContainerHigh text-onSurface hover:bg-surfaceContainerHighest'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+          <label className="label-text block mb-2.5">Category</label>
+          <CollapsibleChipGroup
+            items={['All', ...categories]}
+            selected={selectedCategory}
+            onSelect={onCategoryChange}
+          />
+        </div>
+
+        {/* Tags */}
+        {tags.length > 0 && (
+          <div>
+            <label className="label-text block mb-2.5">Tags</label>
+            <CollapsibleChipGroup
+              items={tags}
+              selected={selectedTags}
+              onSelect={onTagToggle}
+              isMulti
+            />
           </div>
-        </div>
+        )}
 
-        {/* Eligible Only Toggle */}
+        {/* Gender */}
         <div>
-          <label className="label-text block mb-3">Eligibility</label>
-          <button
-            onClick={() => onEligibleToggle(!showEligibleOnly)}
-            className={`w-full rounded-full px-4 py-2.5 font-body text-sm font-medium transition-all duration-300 border ${
-              showEligibleOnly
-                ? 'bg-primary text-onPrimary border-primary/30'
-                : 'bg-surfaceContainerHigh text-onSurface border-transparent hover:bg-surfaceContainerHighest'
-            }`}
-          >
-            {showEligibleOnly ? '✓ Eligible Only' : 'Show All'}
-          </button>
-        </div>
-
-        {/* Gender Filter */}
-        <div>
-          <label className="label-text block mb-3">Gender</label>
+          <label className="label-text block mb-2.5">Gender</label>
           <div className="flex flex-wrap gap-2">
             {GENDER_OPTIONS.map(g => (
-              <button
-                key={g}
-                onClick={() => onGenderChange(g)}
-                className={`border border-transparent rounded-full px-4 py-2 font-body text-xs font-medium transition-all duration-300 ${
-                  selectedGender === g
-                    ? 'bg-primary text-onPrimary shadow-[0_0_15px_rgba(68,216,241,0.25)] border-white/10'
-                    : 'bg-surfaceContainerHigh text-onSurface hover:bg-surfaceContainerHighest'
-                }`}
-              >
-                {g}
-              </button>
+              <FilterChip key={g} label={g} active={selectedGender === g} onClick={() => onGenderChange(g)} />
             ))}
           </div>
         </div>
 
-        {/* Age Range Filter */}
+        {/* Age Range */}
         <div>
-          <label className="label-text block mb-3">Target Age</label>
+          <label className="label-text block mb-2.5">Target Age</label>
           <div className="flex flex-wrap gap-2">
             {AGE_RANGES.map(r => (
-              <button
-                key={r}
-                onClick={() => onAgeRangeChange(r)}
-                className={`border border-transparent rounded-full px-4 py-2 font-body text-xs font-medium transition-all duration-300 ${
-                  selectedAgeRange === r
-                    ? 'bg-primary text-onPrimary shadow-[0_0_15px_rgba(68,216,241,0.25)] border-white/10'
-                    : 'bg-surfaceContainerHigh text-onSurface hover:bg-surfaceContainerHighest'
-                }`}
-              >
-                {r}
-              </button>
+              <FilterChip key={r} label={r} active={selectedAgeRange === r} onClick={() => onAgeRangeChange(r)} />
             ))}
           </div>
         </div>
 
         {/* Complexity */}
         <div>
-          <label className="label-text block mb-3">Complexity</label>
+          <label className="label-text block mb-2.5">Complexity</label>
           <div className="flex flex-wrap gap-2">
             {COMPLEXITY_OPTIONS.map(level => (
-              <button
-                key={level}
-                onClick={() => onComplexityChange(level)}
-                className={`border border-transparent rounded-full px-4 py-2 font-body text-xs font-medium transition-all duration-300 ${
-                  selectedComplexity === level
-                    ? 'bg-primary text-onPrimary shadow-[0_0_15px_rgba(68,216,241,0.25)] border-white/10'
-                    : 'bg-surfaceContainerHigh text-onSurface hover:bg-surfaceContainerHighest'
-                }`}
-              >
-                {level === 'All' ? 'All' : level}
-              </button>
+              <FilterChip key={level} label={level} active={selectedComplexity === level} onClick={() => onComplexityChange(level)} />
             ))}
           </div>
         </div>

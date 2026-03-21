@@ -10,7 +10,7 @@ const STEPS = ['Personal', 'Economic', 'Education & Social'];
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
 const CATEGORY_OPTIONS = ['General', 'OBC', 'SC', 'ST', 'EWS'];
-const OCCUPATION_OPTIONS = ['Student', 'Salaried', 'Self-employed', 'Farmer', 'Homemaker', 'Unemployed', 'Retired'];
+const OCCUPATION_OPTIONS = ['Salaried', 'Self-employed', 'Farmer', 'Homemaker', 'Unemployed', 'Retired'];
 const EDUCATION_OPTIONS = ['Below 10th', 'High School', 'Intermediate', 'Graduate', 'Post Graduate', 'Doctorate'];
 const STATE_OPTIONS = ['All India', 'Andhra Pradesh', 'Bihar', 'Delhi', 'Gujarat', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'West Bengal'];
 

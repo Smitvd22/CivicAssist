@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { MatchResult } from '../types';
 
 interface SchemeCardProps {
@@ -9,9 +10,8 @@ interface SchemeCardProps {
 }
 
 export default function SchemeCard({ result, index = 0 }: SchemeCardProps) {
-  const { scheme, eligible, score } = result;
-  const matchedCriteria = result.matchedCriteria || [];
-  const missingCriteria = result.missingCriteria || [];
+  const { scheme, eligible, score, matchedCriteria, missingCriteria } = result;
+  const searchParams = useSearchParams();
 
   const statusColor = eligible
     ? 'bg-[rgba(68,216,241,0.1)] text-primary border-[rgba(68,216,241,0.2)]'
@@ -21,8 +21,12 @@ export default function SchemeCard({ result, index = 0 }: SchemeCardProps) {
 
   const statusLabel = eligible ? 'Eligible' : score >= 50 ? 'Partial Match' : 'Low Match';
 
+  const params = new URLSearchParams(searchParams.toString());
+  params.set('id', scheme.id);
+  const href = `/scheme?${params.toString()}`;
+
   return (
-    <Link href={`/scheme?id=${scheme.id}`}>
+    <Link href={href}>
       <div
         className={`bg-surfaceContainerHighest/50 backdrop-blur-[20px] rounded-[1.5rem] p-8 border border-outlineGhost shadow-[0_10px_40px_rgba(0,0,0,0.2)] transition-all duration-400 relative overflow-hidden group hover:-translate-y-1.5 hover:border-[#454652]/40 hover:shadow-[0_20px_60px_rgba(0,0,0,0.4),0_0_30px_rgba(68,216,241,0.08)] cursor-pointer ${index % 2 === 1 ? 'ml-[3%]' : ''}`}
         style={{ animationDelay: `${index * 80}ms` }}
