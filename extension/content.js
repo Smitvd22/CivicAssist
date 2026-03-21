@@ -653,6 +653,10 @@
   function sendToBackground(message) {
     return new Promise(resolve => {
       try {
+        if (!chrome.runtime?.id) {
+          resolve({ error: "Extension was reloaded. Please refresh this page (Ctrl+R)." });
+          return;
+        }
         chrome.runtime.sendMessage(message, response => {
           if (chrome.runtime.lastError) resolve({ error: chrome.runtime.lastError.message });
           else resolve(response || { error: "No response from background" });
@@ -668,6 +672,444 @@
     return str
       .replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════
+  //  FORM AUTOFILL MODULE
+  // ═══════════════════════════════════════════════════════════════════════
+
+  let formFloatBtn     = null;   // floating "Autofill with MITRA" button
+  let fieldTooltip     = null;   // hover tooltip element
+  let tooltipTimer     = null;
+  let detectedForms    = [];     // forms found on current page
+
+  // ── Init form features ─────────────────────────────────────────────────────
+  initFormDetection();
+
+  function initFormDetection() {
+    injectFieldTooltip();
+    scanAndShowFormBtn();
+
+    // Re-scan when DOM changes (SPAs, ajax-loaded forms)
+    const observer = new MutationObserver(() => {
+      clearTimeout(observer._t);
+      observer._t = setTimeout(scanAndShowFormBtn, 800);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    // Field hover: show tooltip explaining what the field is for
+    document.addEventListener("mouseover", onFieldHover);
+    document.addEventListener("mouseout",  onFieldOut);
+  }
+
+  // ── Scan page for forms ────────────────────────────────────────────────────
+  function scanAndShowFormBtn() {
+    const forms = Array.from(document.querySelectorAll("form"));
+    // Only show for forms with at least 3 interactive fields
+    const eligible = forms.filter(f =>
+      f.querySelectorAll("input:not([type=hidden]):not([type=submit]):not([type=button]), select, textarea").length >= 3
+    );
+    detectedForms = eligible;
+
+    if (eligible.length > 0) {
+      showFormFloatBtn();
+    } else {
+      removeFormFloatBtn();
+    }
+  }
+
+  // ── Floating autofill button ───────────────────────────────────────────────
+  function showFormFloatBtn() {
+    if (formFloatBtn) return;
+    formFloatBtn = document.createElement("button");
+    formFloatBtn.id = "mitra-form-btn";
+    formFloatBtn.innerHTML = `<span>📝</span> Autofill with MITRA`;
+    formFloatBtn.style.cssText = [
+      "position: fixed",
+      "bottom: 24px",
+      "left: 24px",
+      "z-index: 2147483646",
+      "pointer-events: all",
+    ].join(" !important; ") + " !important";
+    formFloatBtn.addEventListener("click", onAutofillClick);
+    document.body.appendChild(formFloatBtn);
+  }
+
+  function removeFormFloatBtn() {
+    if (formFloatBtn) { formFloatBtn.remove(); formFloatBtn = null; }
+  }
+
+  // ── Autofill button clicked ───────────────────────────────────────────────
+  async function onAutofillClick() {
+    openPanel();
+    await showAutofillPanel();
+  }
+
+  // ── Collect all fillable fields from detected forms ───────────────────────
+  function collectFormFields() {
+    const results = [];
+    detectedForms.forEach((form, fi) => {
+      const inputs = form.querySelectorAll(
+        "input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]), select, textarea"
+      );
+      inputs.forEach((el, idx) => {
+        const label = getFieldLabel(el);
+        if (!label && !el.name && !el.id && !el.placeholder) return; // skip unlabelled
+        results.push({
+          formIndex: fi,
+          fieldIndex: idx,
+          tag:         el.tagName.toLowerCase(),
+          type:        el.type || "",
+          id:          el.id   || "",
+          name:        el.name || "",
+          placeholder: el.placeholder || "",
+          label:       label,
+          // friendly display text
+          display: label || el.placeholder || el.name || el.id || `Field ${idx + 1}`,
+        });
+      });
+    });
+    return results;
+  }
+
+  // Best-effort: find the <label> associated with an input
+  function getFieldLabel(el) {
+    // 1. aria-label
+    if (el.getAttribute("aria-label")) return el.getAttribute("aria-label");
+    // 2. <label for="id">
+    if (el.id) {
+      const lbl = document.querySelector(`label[for="${el.id}"]`);
+      if (lbl) return lbl.textContent.trim();
+    }
+    // 3. wrapping <label>
+    const parent = el.closest("label");
+    if (parent) return parent.textContent.replace(el.value, "").trim();
+    // 4. preceding sibling text
+    let prev = el.previousElementSibling;
+    if (prev && (prev.tagName === "LABEL" || prev.tagName === "SPAN" || prev.tagName === "DIV")) {
+      const t = prev.textContent.trim();
+      if (t.length < 80) return t;
+    }
+    return "";
+  }
+
+  // ── Show autofill panel in the side panel ─────────────────────────────────
+  async function showAutofillPanel() {
+    state.isLoading = true;
+    panelContent.innerHTML = "";
+    actionBar.style.display = "none";
+
+    // Header card
+    const hdr = document.createElement("div");
+    hdr.className = "mitra-chat-bubble";
+    hdr.innerHTML = `
+      <div class="mitra-card mitra-card-summary">
+        <div class="mitra-card-header">
+          <span class="mitra-card-emoji">📝</span>
+          <span class="mitra-card-title">Form Detected</span>
+        </div>
+        <p class="mitra-card-body">MITRA found a form on this page. I can explain each field and autofill it with your saved profile.</p>
+      </div>`;
+    panelContent.appendChild(hdr);
+
+    const fields = collectFormFields();
+    if (fields.length === 0) {
+      const none = document.createElement("div");
+      none.className = "mitra-error-card mitra-chat-bubble";
+      none.innerHTML = `<div class="mitra-error-icon">🔍</div>
+        <div class="mitra-error-title">No fillable fields found</div>
+        <div class="mitra-error-msg">The form doesn't have recognisable fillable fields.</div>`;
+      panelContent.appendChild(none);
+      state.isLoading = false;
+      return;
+    }
+
+    // Field list card with per-field ❓ Explain buttons
+    const listCard = document.createElement("div");
+    listCard.className = "mitra-chat-bubble";
+    listCard.innerHTML = `
+      <div class="mitra-card mitra-card-keys">
+        <div class="mitra-card-header">
+          <span class="mitra-card-emoji">🗂️</span>
+          <span class="mitra-card-title">Fields in this form (${fields.length})</span>
+        </div>
+        <ul class="mitra-form-field-list" id="mitra-form-field-list">
+          ${fields.map((f, i) => `
+            <li class="mitra-form-field-item" data-idx="${i}">
+              <div class="mitra-form-field-label">${escHtml(f.display)}</div>
+              <div class="mitra-form-field-actions">
+                <span class="mitra-form-field-type">${f.type || f.tag}</span>
+                <button class="mitra-explain-field-btn" data-idx="${i}" title="Explain this field">❓</button>
+              </div>
+            </li>`).join("")}
+        </ul>
+      </div>`;
+    panelContent.appendChild(listCard);
+
+    // Wire up ❓ Explain buttons
+    listCard.querySelectorAll(".mitra-explain-field-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const idx = parseInt(btn.dataset.idx, 10);
+        if (!isNaN(idx) && fields[idx]) await explainField(fields[idx]);
+      });
+    });
+
+    // Autofill button card
+    const btnCard = document.createElement("div");
+    btnCard.className = "mitra-chat-bubble";
+    btnCard.innerHTML = `
+      <div class="mitra-card mitra-card-followup">
+        <div class="mitra-card-header">
+          <span class="mitra-card-emoji">🤖</span>
+          <span class="mitra-card-title">Autofill with your profile</span>
+        </div>
+        <p class="mitra-card-body" style="margin-bottom:12px">
+          MITRA will use your saved profile to fill in the fields intelligently using AI.
+          It will only fill fields it's confident about.
+        </p>
+        <button class="mitra-autofill-trigger-btn" id="mitra-autofill-go">✨ Autofill Now</button>
+      </div>`;
+    panelContent.appendChild(btnCard);
+
+    state.isLoading = false;
+    panelContent.scrollTop = 0;
+
+    // Wire up the autofill trigger button
+    panel.querySelector("#mitra-autofill-go").addEventListener("click", () => {
+      runAutofill(fields);
+    });
+  }
+
+  // ── Explain a specific form field via Groq ────────────────────────────────
+  async function explainField(field) {
+    appendLoadingBubble();
+    const response = await sendToBackground({
+      type:       "EXPLAIN_FIELD",
+      fieldLabel: field.display,
+      fieldType:  field.type  || field.tag,
+      fieldName:  field.name  || field.id,
+      language:   state.language,
+    });
+    removeLoadingBubble();
+
+    if (response.error) { appendErrorBubble(response.error); return; }
+
+    const explanation = response.explanation || "No explanation available.";
+    appendCard(
+      "mitra-card-followup", "❓",
+      field.display.length > 40 ? field.display.slice(0, 40) + "…" : field.display,
+      `<p class="mitra-card-body">${escHtml(explanation)}</p>`,
+      explanation, state.language
+    );
+    panelContent.scrollTop = panelContent.scrollHeight;
+  }
+
+  // ── Deterministic field-to-profile mapping ─────────────────────────────────
+  // Each entry: [regex to match against label/name/id, profile key or function]
+  const FIELD_MAP = [
+    // Name variants
+    [/\b(first.?name|fname|given.?name)\b/i,      p => (p.name || "").split(/\s+/)[0]],
+    [/\b(last.?name|lname|surname|family.?name)\b/i, p => { const parts = (p.name || "").split(/\s+/); return parts.length > 1 ? parts[parts.length - 1] : ""; }],
+    [/\b(middle.?name|mname)\b/i,                 p => { const parts = (p.name || "").split(/\s+/); return parts.length > 2 ? parts.slice(1, -1).join(" ") : ""; }],
+    [/\b(full.?name|applicant.?name|candidate|student.?name|your.?name|legal.?name)\b/i, p => p.name || ""],
+    [/\bname\b/i,                                  p => p.name || ""],  // generic "name" = full name
+
+    // Age
+    [/\b(age|years?.?old)\b/i,                     p => p.age != null ? String(p.age) : ""],
+
+    // Gender / Sex
+    [/\b(gender|sex)\b/i,                          p => p.gender || ""],
+
+    // Income
+    [/\b(monthly.?income|monthly.?salary)\b/i,     p => p.income != null ? String(Math.round(p.income / 12)) : ""],
+    [/\b(income|salary|annual.?income|yearly.?income|family.?income|gross.?income)\b/i, p => p.income != null ? String(p.income) : ""],
+
+    // State
+    [/\b(state|home.?state|domicile|state.?of.?residence|permanent.?state|province)\b/i, p => p.state || ""],
+
+    // Category
+    [/\b(category|caste|reservation|social.?category|community)\b/i, p => p.category || ""],
+
+    // Email
+    [/\b(e?.?mail|email.?address|contact.?email)\b/i, p => p.email || ""],
+
+    // Phone / Mobile
+    [/\b(phone|mobile|cell|contact.?no|telephone|tel)\b/i, p => p.phone || p.mobile || ""],
+
+    // Address
+    [/\b(address|street|residence|residential.?address|current.?address|permanent.?address)\b/i, p => p.address || ""],
+
+    // City / District
+    [/\b(city|district|town|tehsil)\b/i,           p => p.city || p.district || ""],
+
+    // Pin / Postal code
+    [/\b(pin.?code|postal.?code|zip.?code|zip|pin)\b/i, p => p.pincode || p.pin || ""],
+
+    // Country
+    [/\b(country|nation|nationality)\b/i,          p => p.country || "India"],
+
+    // DOB / Date of Birth (only if profile has dob)
+    [/\b(dob|date.?of.?birth|birth.?date|birthday)\b/i, p => p.dob || p.date_of_birth || ""],
+
+    // Father's name
+    [/\b(father|father.?s?.?name|guardian)\b/i,    p => p.father_name || p.fname_father || ""],
+
+    // Aadhaar
+    [/\b(aadhaar|aadhar|uid)\b/i,                  p => p.aadhaar || ""],
+
+    // PAN
+    [/\b(pan|pan.?number|pan.?no)\b/i,             p => p.pan || ""],
+  ];
+
+  async function runAutofill(fields) {
+    const btn = panel.querySelector("#mitra-autofill-go");
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ Filling..."; }
+
+    // Get user profile from storage (guard against extension context invalidation)
+    let profile = null;
+    try {
+      profile = await new Promise((resolve, reject) => {
+        if (!chrome.runtime?.id) return reject(new Error("Extension context invalidated"));
+        chrome.storage.sync.get(["mitraProfile"], r => {
+          if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
+          else resolve(r.mitraProfile || null);
+        });
+      });
+    } catch (e) {
+      appendResultCard("error", "🔄", "Extension reloaded",
+        "The MITRA extension was updated. Please refresh this page (Ctrl+R) and try again.");
+      if (btn) { btn.disabled = false; btn.textContent = "✨ Autofill Now"; }
+      return;
+    }
+
+    if (!profile || Object.values(profile).every(v => v === null || v === undefined || String(v).trim() === "")) {
+      appendResultCard("error", "⚠️", "No profile synced",
+        "Please open the MITRA popup → 'Supabase Profile' tab and sync your profile first.");
+      if (btn) { btn.disabled = false; btn.textContent = "✨ Autofill Now"; }
+      return;
+    }
+
+    // Deterministic matching — no AI needed
+    let filled = 0;
+
+    detectedForms.forEach((form) => {
+      const inputs = Array.from(form.querySelectorAll(
+        "input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]):not([type=checkbox]):not([type=radio]), select, textarea"
+      ));
+      inputs.forEach(el => {
+        // Build a search string from label, name, id, placeholder
+        const label = getFieldLabel(el);
+        const haystack = [label, el.name, el.id, el.placeholder].join(" ").toLowerCase();
+        if (!haystack.trim()) return;
+
+        // Try each mapping rule
+        for (const [pattern, getter] of FIELD_MAP) {
+          if (pattern.test(haystack)) {
+            const value = typeof getter === "function" ? getter(profile) : (profile[getter] || "");
+            if (value && String(value).trim()) {
+              fillField(el, String(value));
+              filled++;
+              el.style.outline = "2px solid rgba(67,233,123,0.7)";
+              el.style.transition = "outline 0.3s";
+              setTimeout(() => { el.style.outline = ""; }, 3000);
+              break;  // first match wins
+            }
+          }
+        }
+      });
+    });
+
+    appendResultCard(
+      filled > 0 ? "success" : "warning",
+      filled > 0 ? "✅" : "🤔",
+      filled > 0 ? `${filled} field(s) filled!` : "Nothing filled",
+      filled > 0
+        ? "MITRA has filled matching fields from your Supabase profile. Please review before submitting."
+        : "Couldn't match your profile fields to the form. Check your Supabase profile data.",
+    );
+
+    if (btn) { btn.textContent = `✅ ${filled} filled`; }
+    panelContent.scrollTop = panelContent.scrollHeight;
+  }
+
+  // Fill a field with a value, triggering React/Vue/Angular change events
+  function fillField(el, value) {
+    if (el.tagName === "SELECT") {
+      // Find best matching option
+      const val = value.toLowerCase();
+      const opt = Array.from(el.options).find(o =>
+        o.value.toLowerCase() === val || o.text.toLowerCase() === val
+      );
+      if (opt) el.value = opt.value;
+    } else {
+      el.value = value;
+    }
+    // Dispatch events so frameworks pick up the change
+    ["input", "change"].forEach(evtType => {
+      el.dispatchEvent(new Event(evtType, { bubbles: true }));
+    });
+  }
+
+  function appendResultCard(type, emoji, title, msg) {
+    const card = document.createElement("div");
+    card.className = "mitra-chat-bubble";
+    const cssClass = type === "error" ? "mitra-card-means" : type === "warning" ? "mitra-card-example" : "mitra-card-summary";
+    card.innerHTML = `
+      <div class="mitra-card ${cssClass}">
+        <div class="mitra-card-header">
+          <span class="mitra-card-emoji">${emoji}</span>
+          <span class="mitra-card-title">${escHtml(title)}</span>
+        </div>
+        <p class="mitra-card-body">${escHtml(msg)}</p>
+      </div>`;
+    panelContent.appendChild(card);
+    panelContent.scrollTop = panelContent.scrollHeight;
+  }
+
+  // ── Field Hover Tooltip ───────────────────────────────────────────────────
+  function injectFieldTooltip() {
+    fieldTooltip = document.createElement("div");
+    fieldTooltip.id = "mitra-field-tooltip";
+    fieldTooltip.style.cssText = [
+      "position: fixed",
+      "z-index: 2147483645",
+      "pointer-events: none",
+      "display: none",
+    ].join(" !important; ") + " !important";
+    document.body.appendChild(fieldTooltip);
+  }
+
+  function onFieldHover(e) {
+    const el = e.target;
+    const isInput = el.matches("input:not([type=hidden]):not([type=submit]):not([type=button]), select, textarea");
+    if (!isInput) return;
+
+    clearTimeout(tooltipTimer);
+    tooltipTimer = setTimeout(() => {
+      const label = getFieldLabel(el) || el.placeholder || el.name || el.id;
+      if (!label) return;
+
+      const rect = el.getBoundingClientRect();
+      const tip = fieldTooltip;
+
+      tip.innerHTML = `<span class="mitra-tip-icon">📝</span> <span>${escHtml(label)}</span>`;
+      tip.style.display = "flex";
+
+      // Position above the field
+      const tipH = 32;
+      let top  = rect.top - tipH - 8;
+      let left = rect.left;
+      if (top < 8) top = rect.bottom + 8;
+      if (left + 240 > window.innerWidth) left = window.innerWidth - 244;
+
+      tip.style.setProperty("top",  top  + "px", "important");
+      tip.style.setProperty("left", left + "px", "important");
+    }, 400);
+  }
+
+  function onFieldOut(e) {
+    clearTimeout(tooltipTimer);
+    if (fieldTooltip) fieldTooltip.style.display = "none";
   }
 
 })();

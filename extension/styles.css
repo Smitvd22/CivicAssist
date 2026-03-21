@@ -737,3 +737,172 @@
   background: rgba(255, 255, 255, 0.06);
   margin: 4px 0;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   FORM AUTOFILL STYLES
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── Floating Autofill Button ─────────────────────────────────────────── */
+#mitra-form-btn {
+  position: fixed;
+  z-index: 2147483646;
+  bottom: 24px;
+  left: 24px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  background: linear-gradient(135deg, #43e97b, #38f9d7);
+  color: #0a2015;
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  border: none;
+  border-radius: 24px;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(67, 233, 123, 0.5);
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  animation: mitra-btn-pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+#mitra-form-btn:hover {
+  transform: scale(1.05) translateY(-2px);
+  box-shadow: 0 6px 28px rgba(67, 233, 123, 0.65);
+}
+
+#mitra-form-btn:active { transform: scale(0.97); }
+
+/* ── Field Hover Tooltip ──────────────────────────────────────────────── */
+#mitra-field-tooltip {
+  position: fixed;
+  z-index: 2147483645;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(15, 12, 41, 0.95);
+  border: 1px solid rgba(102, 126, 234, 0.4);
+  border-radius: 8px;
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+  max-width: 240px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+  animation: mitra-slide-up 0.15s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mitra-tip-icon { font-size: 13px; flex-shrink: 0; }
+
+/* ── Form Field List (in autofill panel) ──────────────────────────────── */
+.mitra-form-field-list {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mitra-form-field-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 8px;
+  cursor: default;
+}
+
+.mitra-form-field-label {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mitra-form-field-type {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px 7px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+/* Actions group (type badge + explain button) */
+.mitra-form-field-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* ❓ Explain Field Button */
+.mitra-explain-field-btn {
+  padding: 3px 9px;
+  background: rgba(102, 126, 234, 0.15);
+  border: 1px solid rgba(102, 126, 234, 0.3);
+  border-radius: 20px;
+  color: rgba(255, 255, 255, 0.75);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.mitra-explain-field-btn:hover {
+  background: rgba(102, 126, 234, 0.3);
+  border-color: rgba(102, 126, 234, 0.6);
+  color: #fff;
+  transform: scale(1.04);
+}
+
+.mitra-explain-field-btn:active {
+  transform: scale(0.97);
+}
+
+
+/* ── Autofill Trigger Button (inside panel card) ──────────────────────── */
+.mitra-autofill-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  background: linear-gradient(135deg, #43e97b, #38f9d7);
+  border: none;
+  border-radius: 12px;
+  color: #0a2015;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 3px 12px rgba(67, 233, 123, 0.35);
+}
+
+.mitra-autofill-trigger-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 18px rgba(67, 233, 123, 0.5);
+}
+
+.mitra-autofill-trigger-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}

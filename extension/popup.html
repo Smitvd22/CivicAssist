@@ -6,330 +6,240 @@
   <title>MITRA Settings</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      width: 380px;
-      min-height: 480px;
+      width: 400px;
       font-family: 'Inter', 'Segoe UI', sans-serif;
       background: linear-gradient(160deg, #0f0c29 0%, #1a1a3e 50%, #141428 100%);
       color: #fff;
       overflow-x: hidden;
     }
 
-    /* ── Header ── */
+    /* Header */
     .popup-header {
-      padding: 24px 24px 20px;
+      padding: 18px 24px 14px;
       background: rgba(255,255,255,0.04);
       border-bottom: 1px solid rgba(255,255,255,0.08);
-      display: flex;
-      align-items: center;
-      gap: 14px;
+      display: flex; align-items: center; gap: 12px;
     }
-
     .logo-icon {
-      width: 44px;
-      height: 44px;
+      width: 38px; height: 38px;
       background: linear-gradient(135deg, #667eea, #764ba2);
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-      font-weight: 900;
-      color: #fff;
-      box-shadow: 0 4px 20px rgba(102,126,234,0.5);
-      flex-shrink: 0;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 19px; font-weight: 900; color: #fff;
+      box-shadow: 0 3px 14px rgba(102,126,234,0.5); flex-shrink: 0;
     }
+    .logo-text h1 { font-size: 17px; font-weight: 700; }
+    .logo-text p  { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 1px; }
 
-    .logo-text h1 {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
+    /* Tabs */
+    .popup-tabs {
+      display: flex; border-bottom: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.02);
     }
-
-    .logo-text p {
-      font-size: 11px;
-      color: rgba(255,255,255,0.45);
-      margin-top: 2px;
+    .tab-btn {
+      flex: 1; padding: 10px; background: none; border: none;
+      font-family: inherit; font-size: 12px; font-weight: 600;
+      color: rgba(255,255,255,0.38); cursor: pointer; transition: all 0.2s;
+      border-bottom: 2px solid transparent;
     }
+    .tab-btn.active { color: #fff; border-bottom-color: #667eea; background: rgba(102,126,234,0.08); }
 
-    /* ── Body ── */
-    .popup-body { padding: 20px 24px; display: flex; flex-direction: column; gap: 18px; }
+    /* Tab panels */
+    .tab-panel { display: none; padding: 16px 24px; }
+    .tab-panel.active { display: flex; flex-direction: column; gap: 13px; }
 
-    /* ── Status Badge ── */
-    .status-badge {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 500;
-    }
+    /* Status badge */
+    .status-badge { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px; font-size: 13px; font-weight: 500; }
+    .status-ok      { background: rgba(67,233,123,0.12); border:1px solid rgba(67,233,123,0.3); color:#43e97b; }
+    .status-missing { background: rgba(245,87,108,0.1);  border:1px solid rgba(245,87,108,0.3); color:#f5576c; }
+    .status-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    .status-ok      .status-dot { background:#43e97b; box-shadow:0 0 6px #43e97b; }
+    .status-missing .status-dot { background:#f5576c; }
 
-    .status-badge.status-ok {
-      background: rgba(67,233,123,0.12);
-      border: 1px solid rgba(67,233,123,0.3);
-      color: #43e97b;
-    }
-
-    .status-badge.status-missing {
-      background: rgba(245,87,108,0.1);
-      border: 1px solid rgba(245,87,108,0.3);
-      color: #f5576c;
-    }
-
-    .status-dot {
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .status-ok .status-dot   { background: #43e97b; box-shadow: 0 0 6px #43e97b; }
-    .status-missing .status-dot { background: #f5576c; }
-
-    /* ── Form Group ── */
-    .form-group { display: flex; flex-direction: column; gap: 6px; }
-
-    .form-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: rgba(255,255,255,0.5);
-      text-transform: uppercase;
-      letter-spacing: 0.7px;
-    }
-
-    .form-input-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-
+    /* Form */
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-label { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.42); text-transform: uppercase; letter-spacing: 0.6px; }
+    .form-input-wrap { position: relative; display: flex; align-items: center; }
     .form-input {
-      width: 100%;
-      padding: 11px 42px 11px 14px;
+      width: 100%; padding: 10px 14px;
       background: rgba(255,255,255,0.07);
       border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 12px;
-      color: #fff;
-      font-family: inherit;
-      font-size: 13px;
-      outline: none;
-      transition: all 0.2s;
+      border-radius: 10px; color: #fff; font-family: inherit;
+      font-size: 13px; outline: none; transition: all 0.2s;
     }
-
-    .form-input::placeholder { color: rgba(255,255,255,0.25); }
-
-    .form-input:focus {
-      border-color: rgba(102,126,234,0.6);
-      background: rgba(255,255,255,0.1);
-      box-shadow: 0 0 0 3px rgba(102,126,234,0.15);
-    }
-
+    .form-input::placeholder { color: rgba(255,255,255,0.2); }
+    .form-input:focus { border-color: rgba(102,126,234,0.6); background: rgba(255,255,255,0.1); box-shadow:0 0 0 3px rgba(102,126,234,0.12); }
+    .form-input.with-toggle { padding-right: 40px; }
     .toggle-visibility {
-      position: absolute;
-      right: 12px;
-      background: none;
-      border: none;
-      color: rgba(255,255,255,0.4);
-      cursor: pointer;
-      font-size: 16px;
-      padding: 4px;
-      transition: color 0.2s;
+      position: absolute; right: 12px; background: none; border: none;
+      color: rgba(255,255,255,0.4); cursor: pointer; font-size: 15px; padding: 4px; transition: color 0.2s;
     }
-
     .toggle-visibility:hover { color: rgba(255,255,255,0.8); }
+    .form-hint { font-size: 11px; color: rgba(255,255,255,0.28); line-height: 1.5; }
+    .form-hint a { color: #667eea; text-decoration: none; }
 
-    .form-hint {
-      font-size: 11px;
-      color: rgba(255,255,255,0.35);
-      line-height: 1.5;
+    /* Section heading */
+    .section-heading {
+      font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.32);
+      text-transform: uppercase; letter-spacing: 1px;
+      padding-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,0.06);
     }
 
-    .form-hint a {
-      color: #667eea;
-      text-decoration: none;
-    }
-
-    .form-hint a:hover { text-decoration: underline; }
-
-    /* ── Buttons ── */
-    .btn-row { display: flex; gap: 10px; }
-
-    .btn {
-      flex: 1;
-      padding: 11px;
-      border: none;
-      border-radius: 12px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #667eea, #764ba2);
-      color: #fff;
-      box-shadow: 0 4px 16px rgba(102,126,234,0.35);
-    }
-
-    .btn-primary:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 20px rgba(102,126,234,0.5);
-    }
-
+    /* Buttons */
+    .btn-row { display: flex; gap: 8px; }
+    .btn { flex:1; padding: 10px; border: none; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s ease; }
+    .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; box-shadow: 0 4px 14px rgba(102,126,234,0.35); }
+    .btn-primary:hover  { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(102,126,234,0.5); }
     .btn-primary:active { transform: translateY(0); }
+    .btn-secondary { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.7); }
+    .btn-secondary:hover { background: rgba(255,255,255,0.12); color: #fff; }
 
-    .btn-secondary {
-      background: rgba(255,255,255,0.07);
-      border: 1px solid rgba(255,255,255,0.12);
-      color: rgba(255,255,255,0.7);
-    }
-
-    .btn-secondary:hover {
-      background: rgba(255,255,255,0.12);
-      color: #fff;
-    }
-
-    /* ── Toast ── */
-    #toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%) translateY(60px);
-      padding: 10px 20px;
-      border-radius: 20px;
-      font-size: 13px;
-      font-weight: 600;
-      opacity: 0;
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      pointer-events: none;
-      white-space: nowrap;
-      z-index: 999;
-    }
-
-    #toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    #toast.toast-success {
-      background: rgba(67,233,123,0.15);
-      border: 1px solid rgba(67,233,123,0.4);
-      color: #43e97b;
-    }
-
-    #toast.toast-error {
-      background: rgba(245,87,108,0.15);
-      border: 1px solid rgba(245,87,108,0.4);
-      color: #f5576c;
-    }
-
-    #toast.toast-info {
-      background: rgba(102,126,234,0.15);
-      border: 1px solid rgba(102,126,234,0.4);
-      color: #667eea;
-    }
-
-    /* ── Info Cards ── */
-    .info-card {
+    /* Profile data card */
+    .profile-data-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 12px;
       background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px;
-      padding: 14px;
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 9px;
     }
+    .profile-data-key { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.4); text-transform: capitalize; }
+    .profile-data-val { font-size: 13px; color: rgba(255,255,255,0.88); font-weight: 500; }
 
-    .info-card-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: rgba(255,255,255,0.5);
-      margin-bottom: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
+    /* Connection status */
+    .conn-status-badge {
+      display: flex; align-items: center; gap: 7px;
+      padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 500;
     }
+    .conn-ok      { background: rgba(67,233,123,0.1); border:1px solid rgba(67,233,123,0.25); color:#43e97b; }
+    .conn-missing { background: rgba(250,184,64,0.08); border:1px solid rgba(250,184,64,0.22); color:#fab840; }
 
-    .info-feature {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 0;
-      font-size: 12px;
-      color: rgba(255,255,255,0.65);
+    #tab-profile { max-height: 430px; overflow-y: auto; }
+    #tab-profile::-webkit-scrollbar { width: 3px; }
+    #tab-profile::-webkit-scrollbar-thumb { background: rgba(102,126,234,0.35); border-radius:4px; }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 14px; left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      padding: 9px 18px; border-radius: 20px;
+      font-size: 12px; font-weight: 600; opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16,1,0.3,1);
+      pointer-events: none; white-space: nowrap; z-index: 999;
     }
+    #toast.show { opacity:1; transform: translateX(-50%) translateY(0); }
+    #toast.toast-success { background:rgba(67,233,123,0.15); border:1px solid rgba(67,233,123,0.4); color:#43e97b; }
+    #toast.toast-error   { background:rgba(245,87,108,0.15); border:1px solid rgba(245,87,108,0.4); color:#f5576c; }
+    #toast.toast-info    { background:rgba(102,126,234,0.15); border:1px solid rgba(102,126,234,0.4); color:#667eea; }
 
-    .info-feature-icon { font-size: 14px; width: 20px; text-align: center; }
-
-    /* ── Footer ── */
-    .popup-footer {
-      padding: 14px 24px;
-      border-top: 1px solid rgba(255,255,255,0.06);
-      text-align: center;
-      font-size: 11px;
-      color: rgba(255,255,255,0.25);
-    }
-
-    .popup-footer a {
-      color: rgba(102,126,234,0.7);
-      text-decoration: none;
-    }
+    /* Footer */
+    .popup-footer { padding:10px 24px; border-top:1px solid rgba(255,255,255,0.06); text-align:center; font-size:11px; color:rgba(255,255,255,0.2); }
+    .popup-footer a { color:rgba(102,126,234,0.7); text-decoration:none; }
   </style>
 </head>
 <body>
+
   <!-- Header -->
   <div class="popup-header">
     <div class="logo-icon">M</div>
     <div class="logo-text">
       <h1>MITRA</h1>
-      <p>AI Policy Simplifier</p>
+      <p>AI Policy Simplifier + Form Autofill</p>
     </div>
   </div>
 
-  <!-- Body -->
-  <div class="popup-body">
+  <!-- Tabs -->
+  <div class="popup-tabs">
+    <button class="tab-btn active" data-tab="settings">⚙️ Settings</button>
+    <button class="tab-btn"        data-tab="profile" >🔌 Supabase Profile</button>
+  </div>
 
-    <!-- Status indicator -->
+  <!-- ══ SETTINGS TAB ══ -->
+  <div class="tab-panel active" id="tab-settings">
+
     <div class="status-badge status-missing" id="status-badge">
       <div class="status-dot"></div>
       <span id="status-text">API key not configured</span>
     </div>
 
-    <!-- API Key Input -->
     <div class="form-group">
-      <label class="form-label" for="api-key-input">Gemini API Key</label>
+      <label class="form-label" for="api-key-input">Groq API Key</label>
       <div class="form-input-wrap">
-        <input
-          type="password"
-          id="api-key-input"
-          class="form-input"
-          placeholder="gsk_..."
-          autocomplete="off"
-          spellcheck="false"
-        />
+        <input type="password" id="api-key-input" class="form-input with-toggle"
+               placeholder="gsk_..." autocomplete="off" spellcheck="false" />
         <button class="toggle-visibility" id="toggle-vis" title="Show/hide key">👁</button>
       </div>
       <span class="form-hint">
-        Don't have a key?
+        No key?
         <a href="https://console.groq.com/keys" target="_blank">Get one free from Groq Console →</a>
       </span>
     </div>
 
-    <!-- Save / Clear buttons -->
     <div class="btn-row">
-      <button class="btn btn-primary" id="save-btn">💾 Save Key</button>
+      <button class="btn btn-primary"   id="save-btn" >💾 Save Key</button>
       <button class="btn btn-secondary" id="clear-btn">🗑 Clear</button>
     </div>
 
-    <!-- Features info card -->
-    <div class="info-card">
-      <div class="info-card-title">What MITRA Does</div>
-      <div class="info-feature"><span class="info-feature-icon">✨</span> Simplifies any policy text on selection</div>
-      <div class="info-feature"><span class="info-feature-icon">💬</span> Conversational step-by-step explanation</div>
-      <div class="info-feature"><span class="info-feature-icon">🔊</span> Text-to-Speech in English &amp; Hindi</div>
-      <div class="info-feature"><span class="info-feature-icon">🇮🇳</span> Built for Indian citizens</div>
-      <div class="info-feature"><span class="info-feature-icon">🔒</span> Your key stays in your browser only</div>
+    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:12px;">
+      <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px">What MITRA Does</div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.55);display:flex;flex-direction:column;gap:5px">
+        <div>✨ Simplifies complex policy text on selection</div>
+        <div>💬 Conversational follow-up in EN & HI</div>
+        <div>📝 Auto-detects &amp; fills government forms</div>
+        <div>👤 Fetches your profile from Supabase</div>
+        <div>🔒 API key stays in your browser only</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ══ PROFILE TAB ══ -->
+  <div class="tab-panel" id="tab-profile">
+
+    <!-- Connection status -->
+    <div class="conn-missing conn-status-badge" id="conn-status-badge">
+      🔌 Not connected to Supabase
+    </div>
+
+    <!-- Supabase credentials -->
+    <div class="section-heading">🔗 Supabase Connection</div>
+
+    <div class="form-group">
+      <label class="form-label" for="sb-url">Project URL</label>
+      <input type="url" id="sb-url" class="form-input"
+             placeholder="https://xxxx.supabase.co" autocomplete="off"/>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="sb-anon-key">Anon Key</label>
+      <div class="form-input-wrap">
+        <input type="password" id="sb-anon-key" class="form-input with-toggle"
+               placeholder="eyJh..." autocomplete="off"/>
+        <button class="toggle-visibility" id="toggle-sb">👁</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="sb-user-id">Your User ID (UUID)</label>
+      <input type="text" id="sb-user-id" class="form-input"
+             placeholder="4eea9446-6644-4f55-9273-..." autocomplete="off"/>
+      <span class="form-hint">Copy from your Supabase profiles table → id column.</span>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary"   id="sync-btn">🔄 Sync Profile</button>
+      <button class="btn btn-secondary" id="unsync-btn">🗑 Disconnect</button>
+    </div>
+
+    <!-- Synced profile display (read-only) -->
+    <div id="profile-display" style="display:none">
+      <div class="section-heading" style="margin-top:2px">👤 Synced Profile Data</div>
+      <div id="profile-data-list" style="display:flex;flex-direction:column;gap:6px"></div>
+      <div style="font-size:11px;color:rgba(255,255,255,0.25);margin-top:4px;text-align:right">
+        Last synced: <span id="sync-time">—</span>
+      </div>
     </div>
 
   </div>
@@ -339,9 +249,7 @@
     MITRA v1.0 · Powered by <a href="https://groq.com" target="_blank">Groq AI (Llama 3.3)</a>
   </div>
 
-  <!-- Toast notification -->
   <div id="toast"></div>
-
   <script src="popup.js"></script>
 </body>
 </html>

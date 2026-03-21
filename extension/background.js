@@ -25,6 +25,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       .catch(err => sendResponse({ error: err.message }));
     return true;
   }
+
+
+  if (message.type === "EXPLAIN_FIELD") {
+    handleExplainField(message.fieldLabel, message.fieldType, message.fieldName, message.language || "en-US")
+      .then(sendResponse)
+      .catch(err => sendResponse({ error: err.message }));
+    return true;
+  }
 });
 
 // ─── Get API Key from storage ────────────────────────────────────────────────
@@ -184,5 +192,44 @@ Respond ONLY with JSON: { "response": "your clear, simple answer to the question
     data: parsed,
     assistantTurn: { role: "assistant", content: JSON.stringify(parsed) },
     userTurn:      { role: "user",      content: userPrompt },
+  };
+}
+
+
+// ─── EXPLAIN_FIELD Handler ─────────────────────────────────────────────────────
+// Explains what a specific form field is asking for in plain language.
+async function handleExplainField(fieldLabel, fieldType, fieldName, language) {
+  const apiKey  = await getApiKey();
+  const isHindi = language === "hi-IN";
+
+  const systemPrompt = [
+    `You are MITRA, a friendly assistant helping Indian citizens fill government and official forms.`,
+    `When asked about a form field, explain it clearly in very simple everyday language.`,
+    isHindi
+      ? `IMPORTANT: Respond entirely in Hindi (Devanagari script). Keep it simple and conversational.`
+      : ``,
+    `IMPORTANT: Respond with valid JSON only. No markdown.`,
+  ].filter(Boolean).join("\n");
+
+  const userPrompt = `A user is filling a government form and wants to know what the following field is asking for.
+
+Field label: "${fieldLabel}"
+Field type: "${fieldType}"
+Field name/id: "${fieldName}"
+
+In very simple language (like explaining to a first-time user), tell them:
+1. What information this field is asking for
+2. Where they can find this information (e.g., on which document, card, or certificate)
+3. A realistic example of what to enter
+
+Respond ONLY with this JSON:
+{ "explanation": "your simple, clear explanation in 2-3 sentences" }`;
+
+  const messages = buildMessages(systemPrompt, userPrompt, []);
+  const parsed   = await callGroq(apiKey, messages);
+
+  return {
+    success:     true,
+    explanation: parsed.explanation || "This field asks for your personal information to complete the form.",
   };
 }
