@@ -9,7 +9,9 @@ interface SchemeCardProps {
 }
 
 export default function SchemeCard({ result, index = 0 }: SchemeCardProps) {
-  const { scheme, eligible, score, matchedCriteria, missingCriteria } = result;
+  const { scheme, eligible, score } = result;
+  const matchedCriteria = result.matchedCriteria || [];
+  const missingCriteria = result.missingCriteria || [];
 
   const statusColor = eligible
     ? 'bg-[rgba(68,216,241,0.1)] text-primary border-[rgba(68,216,241,0.2)]'

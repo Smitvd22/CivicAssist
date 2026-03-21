@@ -17,6 +17,8 @@
     "start": "npm run dev:backend"
   },
   "dependencies": {
-    "@rdiscoding/citoc": "^1.0.1"
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "@rdiscoding/citoc": "^1.0.1",
+    "@supabase/mcp-server-supabase": "^0.7.0"
   }
 }

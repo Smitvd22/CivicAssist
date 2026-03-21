@@ -1,3 +1,18 @@
+export type UserProfile = {
+  age: number;
+  gender: string;
+  income: number;
+  state: string;
+  category: string;
+  occupation: string;
+  disability: boolean;
+  education: string;
+  familySize: number;
+  whatsapp_number?: string;
+  wa_consent?: boolean;
+  opted_schemes?: string[];
+};
+
 export interface Scheme {
   id: string;
   name: string;
@@ -45,23 +60,15 @@ export interface MatchResult {
   scheme: Scheme;
   eligible: boolean;
   score: number;
-  rank: number;
-  matchedCriteria: string[];
-  missingCriteria: string[];
-  notes: string;
+  rank?: number;
+  matchedCriteria?: string[];
+  missingCriteria?: string[];
+  notes?: string;
+  matchedRules?: number;
+  totalRules?: number;
 }
 
 export interface EvaluationResponse {
   profile: UserAnswers;
   recommendations: MatchResult[];
-}
-
-export interface UserProfile {
-  age?: number;
-  gender?: string;
-  state?: string;
-  income?: number;
-  category?: string;
-  disability?: boolean;
-  occupation?: string;
 }
