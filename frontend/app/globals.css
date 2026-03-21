@@ -2,16 +2,77 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ═══ Dark Theme (Default) ═══ */
+:root {
+  --color-surface: #0b1326;
+  --color-surface-container: #171f33;
+  --color-surface-container-high: #222a3d;
+  --color-surface-container-highest: rgba(45, 52, 73, 0.5);
+  --color-surface-container-low: #131b2e;
+  --color-surface-container-lowest: #060e20;
+  --color-surface-variant: rgba(45, 52, 73, 0.4);
+  --color-surface-bright: #31394d;
+  --color-on-surface: #dae2fd;
+  --color-on-surface-variant: #c6c5d4;
+  --color-primary: #44d8f1;
+  --color-primary-container: #00353d;
+  --color-on-primary: #00363e;
+  --color-on-primary-container: #00a7bc;
+  --color-secondary: #bbc8d0;
+  --color-secondary-container: #3c494f;
+  --color-error: #ffb4ab;
+  --color-error-container: #93000a;
+  --color-outline: #908f9d;
+  --color-outline-variant: rgba(69, 70, 82, 0.2);
+  --color-outline-ghost: rgba(69, 70, 82, 0.15);
+  --color-inverse-surface: #dae2fd;
+  --color-inverse-on-surface: #283044;
+  --color-inverse-primary: #006876;
+  --glow-opacity: 0.15;
+  --backdrop-blur: blur(16px);
+}
+
+/* ═══ Light Theme ═══ */
+[data-theme="light"] {
+  --color-surface: #f8faff;
+  --color-surface-container: #eef1f9;
+  --color-surface-container-high: #e4e8f2;
+  --color-surface-container-highest: rgba(218, 224, 240, 0.7);
+  --color-surface-container-low: #f2f4fb;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-variant: rgba(218, 224, 240, 0.5);
+  --color-surface-bright: #dfe3ee;
+  --color-on-surface: #1a1c2e;
+  --color-on-surface-variant: #44475a;
+  --color-primary: #0097a7;
+  --color-primary-container: #b2ebf2;
+  --color-on-primary: #ffffff;
+  --color-on-primary-container: #006064;
+  --color-secondary: #546e7a;
+  --color-secondary-container: #cfd8dc;
+  --color-error: #b71c1c;
+  --color-error-container: #ffcdd2;
+  --color-outline: #78909c;
+  --color-outline-variant: rgba(0, 0, 0, 0.08);
+  --color-outline-ghost: rgba(0, 0, 0, 0.06);
+  --color-inverse-surface: #1a1c2e;
+  --color-inverse-on-surface: #f8faff;
+  --color-inverse-primary: #44d8f1;
+  --glow-opacity: 0.06;
+  --backdrop-blur: blur(12px);
+}
+
 @layer base {
   body {
-    background-color: theme('colors.surface');
-    color: theme('colors.onSurface');
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
     font-family: theme('fontFamily.body');
     min-height: 100vh;
+    transition: background-color 0.3s ease, color 0.3s ease;
   }
 }
 
-/* Typography styles from design */
+/* Typography */
 .display-lg {
   font-family: theme('fontFamily.display');
   font-size: 3.5rem;
@@ -56,7 +117,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: theme('colors.onSurfaceVariant');
+  color: var(--color-on-surface-variant);
 }
 
 @keyframes slideUp {
@@ -83,4 +144,3 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-

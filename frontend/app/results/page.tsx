@@ -27,6 +27,7 @@ function ResultsContent() {
   const [selectedGender, setSelectedGender] = useState('All');
   const [selectedAgeRange, setSelectedAgeRange] = useState('All');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     async function load() {
@@ -63,6 +64,14 @@ function ResultsContent() {
   };
 
   const filtered = results.filter(r => {
+    // Search filter
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const nameMatch = r.scheme.name.toLowerCase().includes(q);
+      const descMatch = r.scheme.description?.toLowerCase().includes(q);
+      const tagMatch = (r.scheme.tags || []).some(t => t.toLowerCase().includes(q));
+      if (!nameMatch && !descMatch && !tagMatch) return false;
+    }
     if (selectedCategory !== 'All' && !(r.scheme.scheme_category || []).includes(selectedCategory)) return false;
     if (selectedComplexity !== 'All' && (r.scheme.application_complexity || '').toLowerCase() !== selectedComplexity.toLowerCase()) return false;
     if (selectedGender !== 'All') {
@@ -88,6 +97,22 @@ function ResultsContent() {
         <p className="body-md text-onSurfaceVariant mt-4 max-w-2xl">
           {loading ? 'Analyzing your profile...' : `Found ${eligibleCount} eligible schemes out of ${results.length} analyzed. Showing ${filtered.length} results.`}
         </p>
+      </div>
+
+      {/* Search Bar */}
+      <div className="relative">
+        <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
+          <svg className="w-5 h-5 text-onSurfaceVariant" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+        <input
+          type="text"
+          placeholder="Search schemes by name, description, or tags..."
+          value={searchQuery}
+          onChange={e => setSearchQuery(e.target.value)}
+          className="w-full bg-surfaceContainer/80 backdrop-blur-[16px] text-onSurface border border-outlineGhost rounded-2xl pl-12 pr-6 py-4 font-body text-sm focus:outline-none focus:border-primary/40 focus:shadow-[0_0_20px_rgba(68,216,241,0.08)] transition-all placeholder:text-onSurfaceVariant/50"
+        />
       </div>
 
       {loading ? (

@@ -1,15 +1,25 @@
+'use client';
+
 import { Suspense } from 'react';
 import ProfileForm from '../../components/ProfileForm';
 
 export default function ProfilePage() {
   return (
-    <section className="space-y-6 py-10">
-      <div>
-        <p className="text-sm uppercase tracking-wide text-civicBlue">Resident profile</p>
-        <h1 className="text-3xl font-bold">Profile intake form</h1>
-        <p className="text-slate-600">Capture or edit the signed-in user's profile details.</p>
+    <section className="max-w-3xl mx-auto py-10">
+      <div className="mb-8">
+        <span className="label-text text-primary block mb-2">YOUR PROFILE</span>
+        <h1 className="headline-lg">Account Settings</h1>
+        <p className="body-sm text-onSurfaceVariant mt-2">
+          Keep your profile up to date so CivicAssist can find the best schemes for you.
+        </p>
       </div>
-      <Suspense fallback={<div className="rounded-xl border border-dashed border-slate-300 bg-white p-6">Loading profile…</div>}>
+      <Suspense
+        fallback={
+          <div className="bg-surfaceContainer rounded-[1.5rem] p-10 border border-outlineGhost flex items-center justify-center">
+            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+          </div>
+        }
+      >
         <ProfileForm />
       </Suspense>
     </section>

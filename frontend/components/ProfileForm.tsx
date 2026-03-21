@@ -3,6 +3,12 @@
 import { useEffect, useState } from 'react';
 import { fetchProfile, saveProfile } from '../services/profileApi';
 
+const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
+const CATEGORY_OPTIONS = ['General', 'OBC', 'SC', 'ST', 'EWS'];
+const OCCUPATION_OPTIONS = ['Student', 'Salaried', 'Self-employed', 'Farmer', 'Homemaker', 'Unemployed', 'Retired'];
+const EDUCATION_OPTIONS = ['Below 10th', 'High School', 'Intermediate', 'Graduate', 'Post Graduate', 'Doctorate'];
+const STATE_OPTIONS = ['All India', 'Andhra Pradesh', 'Bihar', 'Delhi', 'Gujarat', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'West Bengal'];
+
 const defaultProfile = {
   age: '',
   gender: '',
@@ -17,6 +23,44 @@ const defaultProfile = {
 
 type ProfileState = typeof defaultProfile;
 type Status = 'idle' | 'loading' | 'saving' | 'success' | 'error';
+
+function SelectField({ label, id, value, options, onChange }: {
+  label: string; id: string; value: string; options: string[];
+  onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
+}) {
+  return (
+    <div className="grid gap-2">
+      <label htmlFor={id} className="label-text">{label}</label>
+      <select
+        id={id}
+        value={value}
+        onChange={onChange}
+        className="bg-surfaceContainerHigh text-onSurface border border-outlineGhost rounded-xl px-4 py-3 font-body text-sm focus:outline-none focus:border-primary/50 transition-colors appearance-none"
+      >
+        <option value="">Select {label.toLowerCase()}</option>
+        {options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function InputField({ label, id, type = 'text', value, onChange }: {
+  label: string; id: string; type?: string; value: string;
+  onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+}) {
+  return (
+    <div className="grid gap-2">
+      <label htmlFor={id} className="label-text">{label}</label>
+      <input
+        id={id}
+        type={type}
+        value={value}
+        onChange={onChange}
+        className="bg-surfaceContainerHigh text-onSurface border border-outlineGhost rounded-xl px-4 py-3 font-body text-sm focus:outline-none focus:border-primary/50 transition-colors"
+      />
+    </div>
+  );
+}
 
 export default function ProfileForm() {
   const [profile, setProfile] = useState<ProfileState>(defaultProfile);
@@ -42,25 +86,23 @@ export default function ProfileForm() {
           });
         }
         setStatus('idle');
-      } catch (error) {
+      } catch {
         setStatus('error');
-        setMessage(error instanceof Error ? error.message : 'Unable to load profile');
+        setMessage('Please sign in to view your profile.');
       }
     }
-
     loadProfile();
   }, []);
 
   const handleChange = (field: keyof ProfileState) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const value = field === 'disability' ? (event.target as HTMLInputElement).checked : event.target.value;
-    setProfile((prev) => ({ ...prev, [field]: value }));
+    setProfile(prev => ({ ...prev, [field]: value }));
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setStatus('saving');
     setMessage('');
-
     try {
       const payload = {
         age: profile.age ? Number(profile.age) : null,
@@ -73,60 +115,59 @@ export default function ProfileForm() {
         education: profile.education || null,
         family_size: profile.family_size ? Number(profile.family_size) : null
       };
-
       await saveProfile(payload);
       setStatus('success');
-      setMessage('Profile saved successfully.');
-    } catch (error) {
+      setMessage('Profile saved successfully!');
+    } catch {
       setStatus('error');
-      setMessage(error instanceof Error ? error.message : 'Unable to save profile');
+      setMessage('Unable to save profile. Please try again.');
     }
   };
 
+  if (status === 'loading') {
+    return (
+      <div className="flex items-center justify-center py-10">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
   return (
-    <form className="grid gap-4 rounded-xl border border-dashed border-slate-300 bg-white p-6" onSubmit={handleSubmit}>
-      <div className="grid gap-1">
-        <label htmlFor="age" className="text-sm font-medium">Age</label>
-        <input id="age" type="number" value={profile.age} onChange={handleChange('age')} className="rounded-md border px-3 py-2" />
+    <form onSubmit={handleSubmit} className="bg-surfaceContainer/80 backdrop-blur-[16px] rounded-[1.5rem] p-8 border border-outlineGhost shadow-[inset_0_0_40px_rgba(0,0,0,0.2)]">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <InputField label="Age" id="age" type="number" value={profile.age} onChange={handleChange('age')} />
+        <SelectField label="Gender" id="gender" value={profile.gender} options={GENDER_OPTIONS} onChange={handleChange('gender')} />
+        <InputField label="Annual Income (₹)" id="income" type="number" value={profile.income} onChange={handleChange('income')} />
+        <SelectField label="State" id="state" value={profile.state} options={STATE_OPTIONS} onChange={handleChange('state')} />
+        <SelectField label="Category" id="category" value={profile.category} options={CATEGORY_OPTIONS} onChange={handleChange('category')} />
+        <SelectField label="Occupation" id="occupation" value={profile.occupation} options={OCCUPATION_OPTIONS} onChange={handleChange('occupation')} />
+        <SelectField label="Education" id="education" value={profile.education} options={EDUCATION_OPTIONS} onChange={handleChange('education')} />
+        <InputField label="Family Size" id="family_size" type="number" value={profile.family_size} onChange={handleChange('family_size')} />
       </div>
-      <div className="grid gap-1">
-        <label htmlFor="gender" className="text-sm font-medium">Gender</label>
-        <input id="gender" value={profile.gender} onChange={handleChange('gender')} className="rounded-md border px-3 py-2" />
+
+      <div className="flex items-center gap-3 mt-6 px-1">
+        <input
+          id="disability"
+          type="checkbox"
+          checked={profile.disability}
+          onChange={handleChange('disability')}
+          className="w-5 h-5 rounded bg-surfaceContainerHigh border-outlineGhost accent-primary"
+        />
+        <label htmlFor="disability" className="label-text cursor-pointer">Person with disability</label>
       </div>
-      <div className="grid gap-1">
-        <label htmlFor="income" className="text-sm font-medium">Annual Income</label>
-        <input id="income" type="number" value={profile.income} onChange={handleChange('income')} className="rounded-md border px-3 py-2" />
+
+      <div className="flex items-center gap-4 mt-8 pt-6 border-t border-outlineGhost">
+        <button
+          type="submit"
+          disabled={status === 'saving'}
+          className="bg-gradient-to-br from-primary to-primaryContainer text-onPrimary rounded-full px-8 py-3 font-body font-semibold text-sm transition-all shadow-[0_4px_20px_rgba(68,216,241,0.15)] hover:-translate-y-0.5 hover:shadow-[0_6px_24px_rgba(68,216,241,0.25)] disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {status === 'saving' ? 'Saving…' : 'Save Profile'}
+        </button>
+        {message && (
+          <span className={`font-body text-sm ${status === 'error' ? 'text-error' : 'text-primary'}`}>{message}</span>
+        )}
       </div>
-      <div className="grid gap-1">
-        <label htmlFor="state" className="text-sm font-medium">State</label>
-        <input id="state" value={profile.state} onChange={handleChange('state')} className="rounded-md border px-3 py-2" />
-      </div>
-      <div className="grid gap-1">
-        <label htmlFor="category" className="text-sm font-medium">Category</label>
-        <input id="category" value={profile.category} onChange={handleChange('category')} className="rounded-md border px-3 py-2" />
-      </div>
-      <div className="grid gap-1">
-        <label htmlFor="occupation" className="text-sm font-medium">Occupation</label>
-        <input id="occupation" value={profile.occupation} onChange={handleChange('occupation')} className="rounded-md border px-3 py-2" />
-      </div>
-      <div className="flex items-center gap-2">
-        <input id="disability" type="checkbox" checked={profile.disability} onChange={handleChange('disability')} className="h-4 w-4" />
-        <label htmlFor="disability" className="text-sm font-medium">Disability</label>
-      </div>
-      <div className="grid gap-1">
-        <label htmlFor="education" className="text-sm font-medium">Education</label>
-        <input id="education" value={profile.education} onChange={handleChange('education')} className="rounded-md border px-3 py-2" />
-      </div>
-      <div className="grid gap-1">
-        <label htmlFor="family_size" className="text-sm font-medium">Family Size</label>
-        <input id="family_size" type="number" value={profile.family_size} onChange={handleChange('family_size')} className="rounded-md border px-3 py-2" />
-      </div>
-      <button type="submit" disabled={status === 'saving'} className="rounded-lg bg-civicBlue px-4 py-2 font-semibold text-white">
-        {status === 'saving' ? 'Saving…' : 'Save profile'}
-      </button>
-      {message && (
-        <p className={`text-sm ${status === 'error' ? 'text-red-600' : 'text-green-600'}`}>{message}</p>
-      )}
     </form>
   );
 }

@@ -1,12 +1,7 @@
 'use client';
 
-import { useState, Suspense } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import VerificationHandler from '../components/VerificationHandler';
-import StepIndicator from '../components/StepIndicator';
-import { UserAnswers } from '../types';
-
-const STEPS = ['Personal', 'Economic', 'Education & Social'];
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
 const CATEGORY_OPTIONS = ['General', 'OBC', 'SC', 'ST', 'EWS'];
@@ -15,16 +10,23 @@ const EDUCATION_OPTIONS = ['Below 10th', 'High School', 'Intermediate', 'Graduat
 const STATE_OPTIONS = ['All India', 'Andhra Pradesh', 'Bihar', 'Delhi', 'Gujarat', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'West Bengal'];
 
 const AGE_RANGES = ['1-10', '11-20', '21-40', '41-60', '60+'];
-const INCOME_RANGES = ['Below ₹1L', '₹1L-₹2.5L', '₹2.5L-₹5L', '₹5L-₹8L', '₹8L-₹12L', 'Above ₹12L'];
+const INCOME_RANGES = ['Below ₹1L', '₹1L-₹2.5L', '₹2.5L-₹5L', '₹5L-₹10L', 'Above ₹10L'];
+
+const STEPS = [
+  { id: 1, label: 'Personal', icon: '👤' },
+  { id: 2, label: 'Economic', icon: '💰' },
+  { id: 3, label: 'Social', icon: '🎓' },
+];
 
 function Chip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`border border-transparent rounded-full px-5 py-2.5 font-body text-sm font-medium transition-all duration-300 ${
+      className={`rounded-full px-5 py-2.5 font-body text-sm font-medium transition-all duration-300 border ${
         active
-          ? 'bg-primary text-onPrimary shadow-[0_0_15px_rgba(68,216,241,0.25)] border-white/10'
-          : 'bg-surfaceContainerHigh text-onSurface hover:bg-surfaceContainerHighest'
+          ? 'bg-primary text-onPrimary border-white/10 shadow-[0_0_18px_rgba(68,216,241,0.3)]'
+          : 'bg-surfaceContainerHigh text-onSurface border-transparent hover:bg-surfaceContainerHighest'
       }`}
     >
       {label}
@@ -32,224 +34,219 @@ function Chip({ label, active, onClick }: { label: string; active: boolean; onCl
   );
 }
 
-function ageRangeToNumber(range: string): number {
-  if (range === '1-10') return 5;
-  if (range === '11-20') return 15;
-  if (range === '21-40') return 30;
-  if (range === '41-60') return 50;
-  return 65;
-}
+const FEATURES = [
+  { icon: '🔍', title: 'Smart Matching', desc: 'AI-powered eligibility analysis across 100+ government schemes.' },
+  { icon: '⚡', title: 'Instant Results', desc: 'Get personalised scheme recommendations in seconds.' },
+  { icon: '📋', title: 'Step-by-Step', desc: 'Clear application guides with required document checklists.' },
+];
 
-function incomeRangeToNumber(range: string): number {
-  if (range === 'Below ₹1L') return 50000;
-  if (range === '₹1L-₹2.5L') return 175000;
-  if (range === '₹2.5L-₹5L') return 375000;
-  if (range === '₹5L-₹8L') return 650000;
-  if (range === '₹8L-₹12L') return 1000000;
-  return 1500000;
-}
-
-export default function Home() {
+export default function HomePage() {
   const router = useRouter();
-  const [step, setStep] = useState(0);
-  const [ageRange, setAgeRange] = useState('');
-  const [incomeRange, setIncomeRange] = useState('');
-  const [answers, setAnswers] = useState<Partial<UserAnswers>>({
-    age: 25,
-    gender: '',
-    state: 'All India',
-    category: '',
-    disability: false,
-    occupation: '',
-    income: 300000,
-    isStudent: false,
-    isBpl: false,
-    education: '',
+  const formRef = useRef<HTMLDivElement>(null);
+  const [step, setStep] = useState(1);
+  const [answers, setAnswers] = useState({
+    age: '', income: '', gender: '', category: '', occupation: '',
+    education: '', state: '', disability: false, isStudent: false, isBpl: false,
   });
 
-  const update = (key: keyof UserAnswers, value: UserAnswers[keyof UserAnswers]) => {
-    setAnswers(prev => ({ ...prev, [key]: value }));
+  const set = (field: string, value: string | boolean) =>
+    setAnswers(prev => ({ ...prev, [field]: value }));
+
+  const scrollToForm = () => {
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const canProceed = () => {
-    if (step === 0) return answers.gender && ageRange;
-    if (step === 1) return answers.occupation && incomeRange;
-    return answers.education;
+  const ageToNumber = (range: string) => {
+    const map: Record<string, number> = { '1-10': 5, '11-20': 15, '21-40': 30, '41-60': 50, '60+': 65 };
+    return map[range] || 25;
   };
 
-  const handleNext = () => {
-    if (step < 2) {
-      setStep(step + 1);
-    } else {
-      const params = new URLSearchParams();
-      Object.entries(answers).forEach(([k, v]) => {
-        if (v !== undefined && v !== '') params.set(k, String(v));
-      });
-      router.push(`/results?${params.toString()}`);
-    }
+  const incomeToNumber = (range: string) => {
+    const map: Record<string, number> = {
+      'Below ₹1L': 80000, '₹1L-₹2.5L': 175000, '₹2.5L-₹5L': 375000, '₹5L-₹10L': 750000, 'Above ₹10L': 1200000,
+    };
+    return map[range] || 300000;
+  };
+
+  const handleSubmit = () => {
+    const params = new URLSearchParams();
+    if (answers.age) params.set('age', String(ageToNumber(answers.age)));
+    if (answers.income) params.set('income', String(incomeToNumber(answers.income)));
+    if (answers.gender) params.set('gender', answers.gender);
+    if (answers.category) params.set('category', answers.category);
+    if (answers.occupation) params.set('occupation', answers.occupation);
+    if (answers.education) params.set('education', answers.education);
+    if (answers.state) params.set('state', answers.state);
+    if (answers.disability) params.set('disability', 'true');
+    if (answers.isStudent) params.set('isStudent', 'true');
+    if (answers.isBpl) params.set('isBpl', 'true');
+    router.push(`/results?${params.toString()}`);
   };
 
   return (
-    <div className="flex flex-col gap-16">
-      <Suspense fallback={null}>
-        <VerificationHandler />
-      </Suspense>
-
-      {/* Hero */}
-      <section className="flex flex-col items-start gap-6 pt-4">
-        <h1 className="display-lg text-primary text-glow drop-shadow-[0_0_40px_rgba(68,216,241,0.3)]">
-          Find Your Benefits
+    <div className="flex flex-col gap-0">
+      {/* ═══ HERO ═══ */}
+      <section className="flex flex-col items-center text-center pt-16 pb-20">
+        <span className="label-text text-primary mb-4 tracking-widest">INTELLIGENT SCHEME DISCOVERY</span>
+        <h1 className="display-lg max-w-3xl leading-[1.05] text-glow drop-shadow-[0_0_50px_rgba(68,216,241,0.2)]">
+          Find Government Schemes <span className="text-primary">Made for You</span>
         </h1>
-        <p className="body-md text-onSurfaceVariant max-w-2xl">
-          Answer a few questions and we&apos;ll match you with government schemes you&apos;re eligible for. It takes less than 2 minutes.
+        <p className="body-md text-onSurfaceVariant mt-6 max-w-xl">
+          Answer a few simple questions about yourself and instantly discover every government scheme you're eligible for — with clear guidance on how to apply.
         </p>
+        <button
+          onClick={scrollToForm}
+          className="mt-10 bg-gradient-to-br from-primary to-primaryContainer text-onPrimary rounded-full px-10 py-4 font-body font-bold text-base transition-all shadow-[0_4px_30px_rgba(68,216,241,0.2)] hover:-translate-y-1 hover:shadow-[0_8px_40px_rgba(68,216,241,0.35)] hover:brightness-110 border-none cursor-pointer"
+        >
+          Get Started →
+        </button>
       </section>
 
-      {/* Questionnaire */}
-      <section className="max-w-2xl w-full">
-        <StepIndicator steps={STEPS} currentStep={step} />
-
-        <div className="bg-surfaceContainer/80 backdrop-blur-[16px] rounded-[1.5rem] p-10 border border-outlineGhost shadow-[0_10px_40px_rgba(0,0,0,0.2)]">
-          {/* Step 0: Personal */}
-          {step === 0 && (
-            <div className="space-y-8">
-              <div>
-                <label className="label-text block mb-3">Age Group</label>
-                <div className="flex flex-wrap gap-3">
-                  {AGE_RANGES.map(r => (
-                    <Chip
-                      key={r}
-                      label={r}
-                      active={ageRange === r}
-                      onClick={() => {
-                        setAgeRange(r);
-                        update('age', ageRangeToNumber(r));
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="label-text block mb-3">Gender</label>
-                <div className="flex flex-wrap gap-3">
-                  {GENDER_OPTIONS.map(g => (
-                    <Chip key={g} label={g} active={answers.gender === g} onClick={() => update('gender', g)} />
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="label-text block mb-3">State</label>
-                <select
-                  value={answers.state}
-                  onChange={e => update('state', e.target.value)}
-                  className="w-full bg-surfaceContainerHigh text-onSurface font-body rounded-xl px-4 py-3 border border-outlineGhost outline-none focus:border-primary transition-colors"
-                >
-                  {STATE_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
-              </div>
-            </div>
-          )}
-
-          {/* Step 1: Economic */}
-          {step === 1 && (
-            <div className="space-y-8">
-              <div>
-                <label className="label-text block mb-3">Annual Income</label>
-                <div className="flex flex-wrap gap-3">
-                  {INCOME_RANGES.map(r => (
-                    <Chip
-                      key={r}
-                      label={r}
-                      active={incomeRange === r}
-                      onClick={() => {
-                        setIncomeRange(r);
-                        update('income', incomeRangeToNumber(r));
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="label-text block mb-3">Occupation</label>
-                <div className="flex flex-wrap gap-3">
-                  {OCCUPATION_OPTIONS.map(o => (
-                    <Chip key={o} label={o} active={answers.occupation === o} onClick={() => update('occupation', o)} />
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="label-text block mb-3">BPL Card Holder?</label>
-                <div className="flex gap-3">
-                  <Chip label="Yes" active={answers.isBpl === true} onClick={() => update('isBpl', true)} />
-                  <Chip label="No" active={answers.isBpl === false} onClick={() => update('isBpl', false)} />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Step 2: Education & Social */}
-          {step === 2 && (
-            <div className="space-y-8">
-              <div>
-                <label className="label-text block mb-3">Education Level</label>
-                <div className="flex flex-wrap gap-3">
-                  {EDUCATION_OPTIONS.map(e => (
-                    <Chip key={e} label={e} active={answers.education === e} onClick={() => update('education', e)} />
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="label-text block mb-3">Category</label>
-                <div className="flex flex-wrap gap-3">
-                  {CATEGORY_OPTIONS.map(c => (
-                    <Chip key={c} label={c} active={answers.category === c} onClick={() => update('category', c)} />
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex gap-6">
-                <div>
-                  <label className="label-text block mb-3">Disability?</label>
-                  <div className="flex gap-3">
-                    <Chip label="Yes" active={answers.disability === true} onClick={() => update('disability', true)} />
-                    <Chip label="No" active={answers.disability === false} onClick={() => update('disability', false)} />
-                  </div>
-                </div>
-                <div>
-                  <label className="label-text block mb-3">Currently a Student?</label>
-                  <div className="flex gap-3">
-                    <Chip label="Yes" active={answers.isStudent === true} onClick={() => update('isStudent', true)} />
-                    <Chip label="No" active={answers.isStudent === false} onClick={() => update('isStudent', false)} />
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Navigation */}
-          <div className="flex justify-between mt-10 pt-6 border-t border-outlineGhost">
-            <button
-              onClick={() => setStep(Math.max(0, step - 1))}
-              disabled={step === 0}
-              className="bg-transparent text-onSurfaceVariant border border-outlineGhost rounded-full px-7 py-3 font-body font-semibold text-sm transition-all hover:bg-[rgba(68,216,241,0.05)] disabled:opacity-30 disabled:cursor-not-allowed"
-            >
-              Back
-            </button>
-            <button
-              onClick={handleNext}
-              disabled={!canProceed()}
-              className="bg-gradient-to-br from-primary to-primaryContainer text-onPrimary border-none rounded-full px-10 py-3 font-body font-semibold text-sm cursor-pointer transition-all shadow-[0_4px_20px_rgba(68,216,241,0.15)] hover:-translate-y-0.5 hover:shadow-[0_6px_24px_rgba(68,216,241,0.25)] hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0"
-            >
-              {step < 2 ? 'Continue' : 'Find Schemes →'}
-            </button>
+      {/* ═══ FEATURES ═══ */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-24">
+        {FEATURES.map((f, i) => (
+          <div
+            key={i}
+            className="bg-surfaceContainer/80 backdrop-blur-[16px] rounded-[1.5rem] p-8 border border-outlineGhost transition-all duration-400 hover:-translate-y-1 hover:border-[#454652]/40"
+          >
+            <span className="text-3xl mb-4 block">{f.icon}</span>
+            <h3 className="headline-sm mb-2">{f.title}</h3>
+            <p className="body-sm text-onSurfaceVariant">{f.desc}</p>
           </div>
-        </div>
+        ))}
       </section>
+
+      {/* ═══ QUESTIONNAIRE ═══ */}
+      <div ref={formRef} className="scroll-mt-8">
+        <section className="bg-surfaceContainerLow rounded-[2rem] p-10 lg:p-14 border border-outlineGhost shadow-[0_20px_80px_rgba(0,0,0,0.3)] mb-24">
+          <span className="label-text text-primary block mb-2">ELIGIBILITY CHECK</span>
+          <h2 className="headline-lg mb-10">Tell us about yourself</h2>
+
+          {/* Step Indicators */}
+          <div className="flex items-center gap-3 mb-10">
+            {STEPS.map(s => (
+              <button
+                key={s.id}
+                onClick={() => setStep(s.id)}
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-full font-body text-sm font-medium transition-all duration-300 border ${
+                  step === s.id
+                    ? 'bg-primary text-onPrimary border-white/10 shadow-[0_0_18px_rgba(68,216,241,0.25)]'
+                    : 'bg-surfaceContainerHigh text-onSurfaceVariant border-transparent hover:bg-surfaceContainerHighest'
+                }`}
+              >
+                <span>{s.icon}</span>{s.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Step Content */}
+          <div className="min-h-[260px]">
+            {step === 1 && (
+              <div className="grid gap-8 animate-[slideUp_0.3s_ease-out]">
+                <div>
+                  <label className="label-text mb-3 block">Age Range</label>
+                  <div className="flex flex-wrap gap-2">
+                    {AGE_RANGES.map(r => <Chip key={r} label={r} active={answers.age === r} onClick={() => set('age', r)} />)}
+                  </div>
+                </div>
+                <div>
+                  <label className="label-text mb-3 block">Gender</label>
+                  <div className="flex flex-wrap gap-2">
+                    {GENDER_OPTIONS.map(g => <Chip key={g} label={g} active={answers.gender === g} onClick={() => set('gender', g)} />)}
+                  </div>
+                </div>
+                <div>
+                  <label className="label-text mb-3 block">State</label>
+                  <div className="flex flex-wrap gap-2">
+                    {STATE_OPTIONS.map(s => <Chip key={s} label={s} active={answers.state === s} onClick={() => set('state', s)} />)}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {step === 2 && (
+              <div className="grid gap-8 animate-[slideUp_0.3s_ease-out]">
+                <div>
+                  <label className="label-text mb-3 block">Annual Income</label>
+                  <div className="flex flex-wrap gap-2">
+                    {INCOME_RANGES.map(r => <Chip key={r} label={r} active={answers.income === r} onClick={() => set('income', r)} />)}
+                  </div>
+                </div>
+                <div>
+                  <label className="label-text mb-3 block">Occupation</label>
+                  <div className="flex flex-wrap gap-2">
+                    {OCCUPATION_OPTIONS.map(o => <Chip key={o} label={o} active={answers.occupation === o} onClick={() => set('occupation', o)} />)}
+                  </div>
+                </div>
+                <div>
+                  <label className="label-text mb-3 block">Below Poverty Line (BPL)?</label>
+                  <div className="flex gap-2">
+                    <Chip label="Yes" active={answers.isBpl === true} onClick={() => set('isBpl', true)} />
+                    <Chip label="No" active={answers.isBpl === false} onClick={() => set('isBpl', false)} />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {step === 3 && (
+              <div className="grid gap-8 animate-[slideUp_0.3s_ease-out]">
+                <div>
+                  <label className="label-text mb-3 block">Category</label>
+                  <div className="flex flex-wrap gap-2">
+                    {CATEGORY_OPTIONS.map(c => <Chip key={c} label={c} active={answers.category === c} onClick={() => set('category', c)} />)}
+                  </div>
+                </div>
+                <div>
+                  <label className="label-text mb-3 block">Education Level</label>
+                  <div className="flex flex-wrap gap-2">
+                    {EDUCATION_OPTIONS.map(e => <Chip key={e} label={e} active={answers.education === e} onClick={() => set('education', e)} />)}
+                  </div>
+                </div>
+                <div>
+                  <label className="label-text mb-3 block">Are you a student?</label>
+                  <div className="flex gap-2">
+                    <Chip label="Yes" active={answers.isStudent === true} onClick={() => set('isStudent', true)} />
+                    <Chip label="No" active={answers.isStudent === false} onClick={() => set('isStudent', false)} />
+                  </div>
+                </div>
+                <div>
+                  <label className="label-text mb-3 block">Do you have a disability?</label>
+                  <div className="flex gap-2">
+                    <Chip label="Yes" active={answers.disability === true} onClick={() => set('disability', true)} />
+                    <Chip label="No" active={answers.disability === false} onClick={() => set('disability', false)} />
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Nav */}
+          <div className="flex justify-between items-center mt-10 pt-8 border-t border-outlineGhost">
+            <button
+              onClick={() => setStep(Math.max(1, step - 1))}
+              disabled={step === 1}
+              className="px-6 py-3 rounded-full font-body text-sm font-medium text-onSurfaceVariant bg-surfaceContainerHigh hover:bg-surfaceContainerHighest transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              ← Back
+            </button>
+            {step < 3 ? (
+              <button
+                onClick={() => setStep(step + 1)}
+                className="px-8 py-3 rounded-full font-body text-sm font-bold bg-gradient-to-br from-primary to-primaryContainer text-onPrimary shadow-[0_4px_20px_rgba(68,216,241,0.15)] hover:-translate-y-0.5 hover:shadow-[0_6px_28px_rgba(68,216,241,0.25)] transition-all"
+              >
+                Next Step →
+              </button>
+            ) : (
+              <button
+                onClick={handleSubmit}
+                className="px-10 py-3 rounded-full font-body text-sm font-bold bg-gradient-to-br from-primary to-primaryContainer text-onPrimary shadow-[0_4px_20px_rgba(68,216,241,0.15)] hover:-translate-y-0.5 hover:shadow-[0_6px_28px_rgba(68,216,241,0.25)] transition-all"
+              >
+                Find My Schemes ✨
+              </button>
+            )}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

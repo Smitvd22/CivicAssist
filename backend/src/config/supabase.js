@@ -12,4 +12,4 @@ if (supabaseUrl && supabaseKey) {
   console.warn('Supabase URL or Key not found in environment variables. Database interactions will fail.');
 }
 
-module.exports = supabase;
+module.exports = { supabase };

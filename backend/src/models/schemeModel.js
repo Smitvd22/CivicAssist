@@ -1,7 +1,7 @@
 /**
  * Scheme model — fetches scheme data from Supabase instead of local JSON.
  */
-const supabase = require('../config/supabase');
+const { supabase } = require('../config/supabase');
 const { loadJson } = require('../utils/dataLoader');
 
 /**
