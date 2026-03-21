@@ -60,18 +60,26 @@ export default function SchemeCard({ result, index = 0 }: SchemeCardProps) {
         </div>
 
         <div className="flex flex-col gap-1.5 mt-4">
-          {matchedCriteria.slice(0, 2).map((c, i) => (
+          {(matchedCriteria || []).slice(0, 2).map((c, i) => (
             <div key={i} className="flex items-center gap-3 py-1.5">
               <span className="w-1.5 h-1.5 min-w-[6px] rounded-full bg-primary shadow-[0_0_8px_theme('colors.primary')]" />
               <span className="body-sm text-onSurface/80">{c}</span>
             </div>
           ))}
-          {missingCriteria.slice(0, 1).map((c, i) => (
+          {(missingCriteria || []).slice(0, 1).map((c, i) => (
             <div key={i} className="flex items-center gap-3 py-1.5">
               <span className="w-1.5 h-1.5 min-w-[6px] rounded-full bg-error shadow-[0_0_8px_theme('colors.error')]" />
               <span className="body-sm text-error/70">{c}</span>
             </div>
           ))}
+          {(!matchedCriteria || matchedCriteria.length === 0) && result.totalRules !== undefined && result.totalRules > 0 && (
+            <div className="flex items-center gap-3 py-1.5">
+              <span className={`w-1.5 h-1.5 min-w-[6px] rounded-full ${eligible ? 'bg-primary shadow-[0_0_8px_theme("colors.primary")]' : 'bg-error shadow-[0_0_8px_theme("colors.error")]'}`} />
+              <span className={`body-sm ${eligible ? 'text-onSurface/80' : 'text-error/70'}`}>
+                Matched {result.matchedRules} of {result.totalRules} criteria
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="mt-5 pt-4 border-t border-outlineGhost">
