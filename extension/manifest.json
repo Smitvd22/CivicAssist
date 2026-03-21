@@ -1,18 +1,40 @@
 {
   "manifest_version": 3,
-  "name": "CivicAssist Companion",
-  "version": "0.1.0",
-  "description": "Quickly summarize civic schemes from any webpage.",
-  "permissions": ["activeTab", "scripting"],
+  "name": "MITRA Policy Simplifier",
+  "version": "1.0.0",
+  "description": "Instantly simplify complex government policies into plain language with AI-powered explanations and Text-to-Speech.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "CivicAssist"
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "MITRA Policy Simplifier"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
   },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
       "js": ["content.js"],
+      "css": ["styles.css"],
       "run_at": "document_idle"
     }
+  ],
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "<all_urls>"
   ]
 }
