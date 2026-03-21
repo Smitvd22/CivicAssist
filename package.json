@@ -1,0 +1,19 @@
+{
+  "name": "civic-assist",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "frontend",
+    "backend",
+    "mobile",
+    "extension",
+    "shared"
+  ],
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:mobile": "npm --prefix mobile run start",
+    "lint": "npm --prefix frontend run lint",
+    "start": "npm run dev:backend"
+  }
+}

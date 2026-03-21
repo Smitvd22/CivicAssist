@@ -1,0 +1,121 @@
+[
+  {
+    "id": "scheme-001",
+    "name": "Youth Skill Boost",
+    "description": "Training vouchers for job seekers aged 18-25.",
+    "eligibilityRules": [
+      { "field": "age", "operator": "<=", "value": 25 },
+      { "field": "education", "operator": ">=", "value": "highschool" }
+    ],
+    "benefits": "Stipend plus certification vouchers.",
+    "requiredDocuments": ["ID Proof", "Education Certificate"],
+    "applicationComplexity": "low"
+  },
+  {
+    "id": "scheme-002",
+    "name": "Women Entrepreneur Fund",
+    "description": "Seed grants for women-led micro enterprises.",
+    "eligibilityRules": [
+      { "field": "gender", "operator": "=", "value": "female" },
+      { "field": "income", "operator": "<", "value": 800000 }
+    ],
+    "benefits": "Grant up to $10,000 with mentorship.",
+    "requiredDocuments": ["Business Plan", "Bank Statement"],
+    "applicationComplexity": "medium"
+  },
+  {
+    "id": "scheme-003",
+    "name": "Agri Insurance Relief",
+    "description": "Premium subsidy for small farmers.",
+    "eligibilityRules": [
+      { "field": "occupation", "operator": "=", "value": "farmer" },
+      { "field": "familySize", "operator": ">=", "value": 3 }
+    ],
+    "benefits": "50% premium subsidy on crop insurance.",
+    "requiredDocuments": ["Land Records", "ID Proof"],
+    "applicationComplexity": "medium"
+  },
+  {
+    "id": "scheme-004",
+    "name": "Urban Housing Credit",
+    "description": "Interest subsidy for first-time urban homeowners.",
+    "eligibilityRules": [
+      { "field": "income", "operator": "<=", "value": 1200000 },
+      { "field": "state", "operator": "=", "value": "urban" }
+    ],
+    "benefits": "Interest subsidy of 2% per annum.",
+    "requiredDocuments": ["Income Proof", "Rental Agreement"],
+    "applicationComplexity": "high"
+  },
+  {
+    "id": "scheme-005",
+    "name": "Tech Scholars",
+    "description": "Scholarships for STEM undergraduates.",
+    "eligibilityRules": [
+      { "field": "education", "operator": ">=", "value": "undergraduate" },
+      { "field": "income", "operator": "<", "value": 600000 }
+    ],
+    "benefits": "Tuition support and mentorship.",
+    "requiredDocuments": ["College ID", "Income Certificate"],
+    "applicationComplexity": "medium"
+  },
+  {
+    "id": "scheme-006",
+    "name": "Inclusive Workplace Aid",
+    "description": "Assistive devices for employees with disabilities.",
+    "eligibilityRules": [
+      { "field": "disability", "operator": "=", "value": true },
+      { "field": "occupation", "operator": ">=", "value": "salaried" }
+    ],
+    "benefits": "Grant for assistive technology up to $5,000.",
+    "requiredDocuments": ["Disability Certificate", "Employment Letter"],
+    "applicationComplexity": "low"
+  },
+  {
+    "id": "scheme-007",
+    "name": "Rural Broadband Connect",
+    "description": "Subsidized broadband for rural households.",
+    "eligibilityRules": [
+      { "field": "state", "operator": "=", "value": "rural" },
+      { "field": "familySize", "operator": ">=", "value": 2 }
+    ],
+    "benefits": "Free installation and 12-month discount.",
+    "requiredDocuments": ["Address Proof", "Family Card"],
+    "applicationComplexity": "low"
+  },
+  {
+    "id": "scheme-008",
+    "name": "Senior Wellness Care",
+    "description": "Health support for citizens aged 60+.",
+    "eligibilityRules": [
+      { "field": "age", "operator": ">=", "value": 60 }
+    ],
+    "benefits": "Annual health checkups and subsidies.",
+    "requiredDocuments": ["ID Proof", "Medical Records"],
+    "applicationComplexity": "low"
+  },
+  {
+    "id": "scheme-009",
+    "name": "Green Startups Catalyst",
+    "description": "Support package for sustainability startups.",
+    "eligibilityRules": [
+      { "field": "occupation", "operator": "=", "value": "entrepreneur" },
+      { "field": "income", "operator": ">=", "value": 0 }
+    ],
+    "benefits": "Equity-free grant plus accelerator access.",
+    "requiredDocuments": ["Pitch Deck", "Registration Proof"],
+    "applicationComplexity": "high"
+  },
+  {
+    "id": "scheme-010",
+    "name": "Family Nutrition Support",
+    "description": "Food security assistance for low-income families.",
+    "eligibilityRules": [
+      { "field": "income", "operator": "<", "value": 400000 },
+      { "field": "familySize", "operator": ">=", "value": 4 }
+    ],
+    "benefits": "Monthly food kit and cash support.",
+    "requiredDocuments": ["Ration Card", "Income Certificate"],
+    "applicationComplexity": "medium"
+  }
+]
