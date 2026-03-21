@@ -1,5 +1,6 @@
 {
-  "/profile/page": "app/profile/page.js",
   "/page": "app/page.js",
-  "/results/page": "app/results/page.js"
+  "/workspace/page": "app/workspace/page.js",
+  "/results/page": "app/results/page.js",
+  "/profile/page": "app/profile/page.js"
 }

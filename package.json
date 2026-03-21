@@ -15,5 +15,8 @@
     "dev:mobile": "npm --prefix mobile run start",
     "lint": "npm --prefix frontend run lint",
     "start": "npm run dev:backend"
+  },
+  "dependencies": {
+    "@rdiscoding/citoc": "^1.0.1"
   }
 }

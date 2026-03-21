@@ -17,7 +17,7 @@ civic-assist/
 ```
 
 ### Module Overview
-- **backend**: Express server with initial `/evaluate`, `/schemes`, `/scheme/:id` routes. Reads mock data from `src/data/schemes.json` and uses placeholder eligibility + ranking services.
+- **backend**: Express server with `/evaluate`, `/schemes`, `/scheme/:id` routes, Supabase-backed auth (`/auth/signup`, `/auth/login`), and a protected `/profile/save` persistence path. Reads mock data from `src/data/schemes.json` and uses placeholder eligibility + ranking services.
 - **frontend**: Next.js App Router project styled with Tailwind. Includes placeholder profile, results, scheme detail, and draft pages plus an API helper in `services/api.ts`.
 - **mobile**: Expo + React Navigation app with three starter screens (`Profile`, `Results`, `Scheme`) and a matching API helper.
 - **extension**: Manifest v3 Chrome extension with popup UI and a content script that logs extracted page text.
@@ -35,7 +35,7 @@ civic-assist/
    ```bash
    npm run dev:backend
    ```
-   The server listens on port `4000` by default and exposes health + Scheme endpoints.
+   Create `backend/.env` with at least `PORT=4000`, `SUPABASE_URL=<project-url>`, and `SUPABASE_ANON_KEY=<anon-or-service-key>` before starting. In the Supabase dashboard, open **Authentication → URL Configuration** and add `http://localhost:3000` (and optionally `http://localhost:3000/workspace`) to the Redirect URLs so verification links return to the app. The server listens on port `4000` by default and exposes health + Scheme endpoints.
 
 3. **Run the web app**
    ```bash
@@ -60,6 +60,9 @@ civic-assist/
 - `GET /schemes` – returns the mock scheme catalog
 - `GET /scheme/:id` – fetches a single scheme
 - `POST /evaluate` – placeholder response combining eligibility + ranking services
+- `POST /auth/signup` – create a Supabase user with email/password
+- `POST /auth/login` – issue a Supabase session for an existing user
+- `POST /profile/save` – save a profile row for the authenticated user (requires `Authorization: Bearer <token>` header)
 
 ## Shared Data Contracts
 - `shared/types/user.ts` defines the `UserProfile` interface mirroring the product spec.
