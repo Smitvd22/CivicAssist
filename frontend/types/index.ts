@@ -22,6 +22,7 @@ export interface Scheme {
   scheme_category: string[];
   eligibility_rules: EligibilityRule[];
   benefits: string;
+  link?: string;
   required_documents: string[];
   application_complexity: 'low' | 'medium' | 'high';
   eligibility_criteria: string;
@@ -71,4 +72,13 @@ export interface MatchResult {
 export interface EvaluationResponse {
   profile: UserAnswers;
   recommendations: MatchResult[];
+}
+
+export type SchemeVideoStatus = 'ready' | 'disabled';
+
+export interface SchemeVideoResponse {
+  status: SchemeVideoStatus;
+  videoUrl: string | null;
+  script: string;
+  message?: string;
 }

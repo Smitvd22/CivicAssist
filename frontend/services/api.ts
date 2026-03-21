@@ -1,4 +1,4 @@
-import { Scheme, EvaluationResponse, UserAnswers } from '../types';
+import { Scheme, EvaluationResponse, UserAnswers, SchemeVideoResponse } from '../types';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -64,4 +64,16 @@ export async function confirmSignup(payload: { email: string | null; token: stri
   });
   if (!res.ok) throw new Error('Confirmation failed');
   return res.json();
+}
+
+export async function generateSchemeVideo(id: string): Promise<SchemeVideoResponse> {
+  const res = await fetch(`${API_BASE}/scheme/${id}/ai-video`, {
+    method: 'POST'
+  });
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) {
+    const message = payload?.error || payload?.message || 'Failed to generate AI video';
+    throw new Error(message);
+  }
+  return payload as SchemeVideoResponse;
 }

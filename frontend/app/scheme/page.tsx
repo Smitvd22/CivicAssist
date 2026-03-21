@@ -3,8 +3,11 @@
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { fetchSchemeById, fetchSimilarSchemes } from '../../services/api';
-import { Scheme, MatchResult } from '../../types';
+import { fetchSchemeById, fetchSimilarSchemes, generateSchemeVideo } from '../../services/api';
+import { addOptedScheme } from '../../services/profileApi';
+import { Scheme } from '../../types';
+
+type VideoStatus = 'idle' | 'loading' | 'ready' | 'error' | 'disabled';
 
 function SchemeContent() {
   const searchParams = useSearchParams();
@@ -12,6 +15,13 @@ function SchemeContent() {
   const [scheme, setScheme] = useState<Scheme | null>(null);
   const [similar, setSimilar] = useState<Scheme[]>([]);
   const [loading, setLoading] = useState(true);
+  const [videoStatus, setVideoStatus] = useState<VideoStatus>('idle');
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [videoScript, setVideoScript] = useState<string | null>(null);
+  const [videoError, setVideoError] = useState('');
+  const [videoInitiated, setVideoInitiated] = useState(false);
+  const [applyStatus, setApplyStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle');
+  const [applyMessage, setApplyMessage] = useState('');
 
   useEffect(() => {
     async function load() {
@@ -30,6 +40,19 @@ function SchemeContent() {
     }
     if (id) load();
   }, [id]);
+
+  useEffect(() => {
+    setVideoStatus('idle');
+    setVideoUrl(null);
+    setVideoScript(null);
+    setVideoError('');
+    setVideoInitiated(false);
+  }, [id]);
+
+  useEffect(() => {
+    setApplyStatus('idle');
+    setApplyMessage('');
+  }, [scheme?.id]);
 
   if (loading) {
     return (
@@ -73,6 +96,68 @@ function SchemeContent() {
   const backQuery = backParams.toString();
   const backHref = backQuery ? `/results?${backQuery}` : '/results';
 
+  const handleApplyClick = async () => {
+    if (!scheme) return;
+
+    setApplyStatus('saving');
+    setApplyMessage('Saving this scheme to your profile...');
+
+    try {
+      await addOptedScheme(scheme.id);
+      setApplyStatus('success');
+      setApplyMessage('Added to your applied schemes list.');
+    } catch (error) {
+      setApplyStatus('error');
+      setApplyMessage(error instanceof Error ? error.message : 'Unable to save scheme.');
+    } finally {
+      if (!scheme.link) {
+        alert('Application link will be added soon.');
+      } else {
+        window.open(scheme.link, '_blank', 'noopener,noreferrer');
+      }
+    }
+  };
+
+  const applyDisabled = !scheme.link;
+  const videoButtonLabel =
+    videoStatus === 'loading'
+      ? 'Generating...'
+      : videoStatus === 'ready'
+        ? 'Regenerate video'
+        : 'Generate explainer video';
+  const videoButtonDisabled = videoStatus === 'loading' || videoStatus === 'disabled';
+
+  const handleGenerateVideo = async () => {
+    if (!id) return;
+    setVideoInitiated(true);
+    setVideoStatus('loading');
+    setVideoError('');
+    try {
+      const response = await generateSchemeVideo(id);
+      setVideoScript(response.script || null);
+
+      if (response.status === 'disabled') {
+        setVideoUrl(null);
+        setVideoStatus('disabled');
+        setVideoError(response.message || 'AI video service is not configured yet.');
+        return;
+      }
+
+      if (response.videoUrl) {
+        setVideoUrl(response.videoUrl);
+        setVideoStatus('ready');
+      } else {
+        setVideoUrl(null);
+        setVideoStatus('error');
+        setVideoError(response.message || 'Video URL is not available yet.');
+      }
+    } catch (error) {
+      setVideoUrl(null);
+      setVideoStatus('error');
+      setVideoError(error instanceof Error ? error.message : 'Failed to generate AI video');
+    }
+  };
+
   return (
     <div className="flex flex-col gap-0">
       {/* Back */}
@@ -99,14 +184,89 @@ function SchemeContent() {
         </div>
 
         <div className="flex gap-4">
-          <button className="bg-gradient-to-br from-primary to-primaryContainer text-onPrimary border-none rounded-full px-8 py-3 font-body font-semibold text-sm cursor-pointer transition-all shadow-[0_4px_20px_rgba(68,216,241,0.15)] hover:-translate-y-0.5 hover:shadow-[0_6px_24px_rgba(68,216,241,0.25)] hover:brightness-110">
-            Apply Now
+          <button
+            type="button"
+            onClick={handleApplyClick}
+            disabled={applyDisabled}
+            className={`bg-gradient-to-br from-primary to-primaryContainer text-onPrimary border-none rounded-full px-8 py-3 font-body font-semibold text-sm transition-all shadow-[0_4px_20px_rgba(68,216,241,0.15)] ${
+              applyDisabled
+                ? 'cursor-not-allowed opacity-60'
+                : 'cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_6px_24px_rgba(68,216,241,0.25)] hover:brightness-110'
+            }`}
+          >
+            {applyDisabled ? 'Link unavailable' : 'Apply Now'}
           </button>
           <button className="bg-transparent text-onSurface border border-outlineGhost rounded-full px-8 py-3 font-body font-semibold text-sm transition-all hover:bg-[rgba(68,216,241,0.05)] hover:border-[rgba(68,216,241,0.2)]">
             Download PDF
           </button>
         </div>
+        {applyMessage && (
+          <p className={`mt-4 text-sm ${applyStatus === 'error' ? 'text-error' : 'text-primary'}`}>
+            {applyMessage}
+          </p>
+        )}
       </div>
+
+        {/* ═══ AI VIDEO EXPLAINER ═══ */}
+        <div className="bg-surfaceContainer/80 backdrop-blur-[16px] rounded-[1.5rem] p-8 border border-outlineGhost mb-10">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <span className="label-text text-primary block mb-2">AI explainer</span>
+              <h3 className="headline-sm mb-2">Watch a generated summary</h3>
+              <p className="body-sm text-onSurfaceVariant max-w-2xl">
+                We turn the official eligibility, benefits, and documentation into a short narrated video so residents can
+                understand the scheme without reading long paragraphs.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleGenerateVideo}
+              disabled={videoButtonDisabled}
+              className={`rounded-full px-6 py-3 font-body font-semibold text-sm transition-all border ${
+                videoButtonDisabled
+                  ? 'border-outlineVariant bg-surfaceContainerHigh text-onSurfaceVariant cursor-not-allowed opacity-70'
+                  : 'border-primary text-primary hover:bg-primary/10'
+              }`}
+            >
+              {videoButtonLabel}
+            </button>
+          </div>
+          {videoInitiated && (
+            <>
+              <div className="mt-6">
+                {videoStatus === 'ready' && videoUrl ? (
+                  <video
+                    controls
+                    src={videoUrl}
+                    className="w-full aspect-video rounded-2xl border border-outlineGhost bg-black shadow-lg"
+                  />
+                ) : videoStatus === 'loading' ? (
+                  <div className="aspect-video w-full rounded-2xl border border-dashed border-outlineGhost flex items-center justify-center text-onSurfaceVariant">
+                    <div className="w-12 h-12 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                  </div>
+                ) : (
+                  <div className="aspect-video w-full rounded-2xl border border-dashed border-outlineVariant/60 flex items-center justify-center text-onSurfaceVariant text-sm text-center px-6">
+                    Tap generate to let CivicAssist create a narrated walkthrough tailored to this scheme.
+                  </div>
+                )}
+              </div>
+              {videoScript && (
+                <div className="mt-6 rounded-2xl border border-outlineGhost bg-surfaceContainerHigh p-4">
+                  <p className="label-text text-onSurfaceVariant mb-2">Narration script</p>
+                  <p className="body-sm text-onSurface leading-relaxed whitespace-pre-line">{videoScript}</p>
+                </div>
+              )}
+              {videoError && (
+                <p className="mt-4 text-sm text-error">{videoError}</p>
+              )}
+              {videoStatus === 'disabled' && !videoError && (
+                <p className="mt-4 text-sm text-onSurfaceVariant">
+                  AI video rendering is not configured yet. Ask your administrator to add the required credentials.
+                </p>
+              )}
+            </>
+          )}
+        </div>
 
       {/* ═══ OVERVIEW + BENEFIT ═══ */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6 mb-10">

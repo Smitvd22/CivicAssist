@@ -45,4 +45,57 @@ router.put('/', async (req, res) => {
   }
 });
 
+router.post('/opted-schemes', async (req, res) => {
+  const userId = req.user?.id;
+  const { schemeId } = req.body || {};
+
+  if (!userId) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  if (!schemeId) {
+    return res.status(400).json({ error: 'schemeId is required' });
+  }
+
+  try {
+    const { data: existingProfile, error: fetchError } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
+
+    if (fetchError && fetchError.code !== 'PGRST116') {
+      return res.status(400).json({ error: fetchError.message });
+    }
+
+    const currentSchemes = Array.isArray(existingProfile?.opted_schemes)
+      ? existingProfile.opted_schemes
+      : [];
+
+    if (currentSchemes.includes(schemeId)) {
+      return res.json({ success: true, profile: existingProfile });
+    }
+
+    const updatedProfile = {
+      ...(existingProfile || {}),
+      id: userId,
+      opted_schemes: [...currentSchemes, schemeId]
+    };
+
+    const { data, error } = await supabase
+      .from('profiles')
+      .upsert(updatedProfile, { onConflict: 'id' })
+      .select('*')
+      .single();
+
+    if (error) {
+      return res.status(400).json({ error: error.message });
+    }
+
+    res.json({ success: true, profile: data });
+  } catch (err) {
+    res.status(500).json({ error: 'Unable to update opted schemes', details: err.message });
+  }
+});
+
 module.exports = router;

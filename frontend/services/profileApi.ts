@@ -52,3 +52,25 @@ export async function saveProfile(profile: Record<string, unknown>) {
 
   return response.json();
 }
+
+export async function addOptedScheme(schemeId: string) {
+  const token = getSession();
+  if (!token) throw new Error('No session token');
+
+  const response = await fetch(`${API_BASE_URL}/profile/opted-schemes`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`
+    },
+    body: JSON.stringify({ schemeId })
+  });
+
+  if (!response.ok) {
+    const errorPayload = await response.json().catch(() => ({}));
+    const message = errorPayload?.error || 'Unable to update applied schemes';
+    throw new Error(message);
+  }
+
+  return response.json();
+}

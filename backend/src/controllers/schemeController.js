@@ -1,5 +1,6 @@
 const SchemeModel = require('../models/schemeModel');
 const notificationService = require('../services/notificationService');
+const aiVideoService = require('../services/aiVideoService');
 
 exports.getSchemes = async (_req, res) => {
   try {
@@ -85,5 +86,22 @@ exports.notifyRecommendations = async (_req, res) => {
     }
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
+  }
+};
+
+exports.generateSchemeVideo = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const scheme = await SchemeModel.getSchemeById(id);
+
+    if (!scheme) {
+      return res.status(404).json({ message: 'Scheme not found' });
+    }
+
+    const result = await aiVideoService.generateVideoForScheme(scheme);
+    res.json(result);
+  } catch (error) {
+    console.error('AI video generation error:', error.message);
+    res.status(500).json({ message: 'Failed to generate AI video', error: error.message });
   }
 };
