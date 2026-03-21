@@ -1,10 +1,14 @@
 /**
  * MITRA Popup Script
  * Settings: Groq API key management
- * Profile: Supabase connection → auto-fetch profile (read-only display)
+ * Profile: Email/password login via Supabase Auth → auto-fetch profile
  */
 
-// ─── DOM refs ─────────────────────────────────────────────────────────────────
+// ─── Hardcoded Supabase Config ────────────────────────────────────────────────
+const SUPABASE_URL  = "https://erxhvjzcjzxvjqfgxone.supabase.co";
+const SUPABASE_ANON = "sb_publishable_6MpejPfkX5FF2_3KIv9shw_gFuGVb3z";
+
+// ─── DOM refs: Settings ───────────────────────────────────────────────────────
 const apiKeyInput = document.getElementById("api-key-input");
 const saveBtn     = document.getElementById("save-btn");
 const clearBtn    = document.getElementById("clear-btn");
@@ -13,16 +17,19 @@ const statusText  = document.getElementById("status-text");
 const toggleVis   = document.getElementById("toggle-vis");
 const toast       = document.getElementById("toast");
 
-const sbUrl      = document.getElementById("sb-url");
-const sbAnonKey  = document.getElementById("sb-anon-key");
-const sbUserId   = document.getElementById("sb-user-id");
-const syncBtn    = document.getElementById("sync-btn");
-const unsyncBtn  = document.getElementById("unsync-btn");
-const toggleSb   = document.getElementById("toggle-sb");
-const connBadge  = document.getElementById("conn-status-badge");
-const profileDisplay = document.getElementById("profile-display");
-const profileDataList = document.getElementById("profile-data-list");
-const syncTimeEl = document.getElementById("sync-time");
+// ─── DOM refs: Login & Profile ────────────────────────────────────────────────
+const loginSection     = document.getElementById("login-section");
+const loggedinSection  = document.getElementById("loggedin-section");
+const loginEmail       = document.getElementById("login-email");
+const loginPassword    = document.getElementById("login-password");
+const loginBtn         = document.getElementById("login-btn");
+const togglePwd        = document.getElementById("toggle-pwd");
+const connBadge        = document.getElementById("conn-status-badge");
+const userEmailDisplay = document.getElementById("user-email-display");
+const profileDataList  = document.getElementById("profile-data-list");
+const syncTimeEl       = document.getElementById("sync-time");
+const refreshBtn       = document.getElementById("refresh-btn");
+const logoutBtn        = document.getElementById("logout-btn");
 
 let toastTimer = null;
 
@@ -38,23 +45,24 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
 document.addEventListener("DOMContentLoaded", () => {
-  chrome.storage.sync.get(["mitraApiKey", "mitraSupabase", "mitraProfile", "mitraSyncTime"], (result) => {
-    // API key
-    if (result.mitraApiKey) { apiKeyInput.value = result.mitraApiKey; setStatus(true); }
-    else setStatus(false);
+  chrome.storage.sync.get(
+    ["mitraApiKey", "mitraAuth", "mitraProfile", "mitraSyncTime"],
+    (result) => {
+      // API key
+      if (result.mitraApiKey) { apiKeyInput.value = result.mitraApiKey; setStatus(true); }
+      else setStatus(false);
 
-    // Supabase credentials
-    if (result.mitraSupabase) {
-      sbUrl.value     = result.mitraSupabase.url     || "";
-      sbAnonKey.value = result.mitraSupabase.anonKey || "";
-      sbUserId.value  = result.mitraSupabase.userId  || "";
+      // Auth session
+      if (result.mitraAuth && result.mitraAuth.access_token) {
+        showLoggedIn(result.mitraAuth.email);
+        if (result.mitraProfile) {
+          showProfile(result.mitraProfile, result.mitraSyncTime);
+        }
+      } else {
+        showLoggedOut();
+      }
     }
-
-    // Synced profile
-    if (result.mitraProfile) {
-      showProfile(result.mitraProfile, result.mitraSyncTime);
-    }
-  });
+  );
 });
 
 // ─── Settings: Save Key ────────────────────────────────────────────────────────
@@ -81,60 +89,89 @@ toggleVis.addEventListener("click", () => {
 });
 apiKeyInput.addEventListener("keydown", e => { if (e.key === "Enter") saveBtn.click(); });
 
-// ─── Supabase toggle visibility ───────────────────────────────────────────────
-toggleSb.addEventListener("click", () => {
-  sbAnonKey.type = sbAnonKey.type === "password" ? "text" : "password";
-  toggleSb.textContent = sbAnonKey.type === "password" ? "👁" : "🙈";
+// ─── Password toggle ─────────────────────────────────────────────────────────
+togglePwd.addEventListener("click", () => {
+  loginPassword.type = loginPassword.type === "password" ? "text" : "password";
+  togglePwd.textContent = loginPassword.type === "password" ? "👁" : "🙈";
 });
+loginPassword.addEventListener("keydown", e => { if (e.key === "Enter") loginBtn.click(); });
 
-// ─── Supabase: Sync Profile ───────────────────────────────────────────────────
-syncBtn.addEventListener("click", async () => {
-  const url    = sbUrl.value.trim().replace(/\/$/, "");
-  const key    = sbAnonKey.value.trim();
-  const userId = sbUserId.value.trim();
+// ─── Login ────────────────────────────────────────────────────────────────────
+loginBtn.addEventListener("click", async () => {
+  const email    = loginEmail.value.trim();
+  const password = loginPassword.value;
 
-  if (!url || !key || !userId) {
-    showToast("Fill in all three Supabase fields.", "error"); return;
+  if (!email || !password) {
+    showToast("Enter both email and password.", "error"); return;
   }
 
-  syncBtn.disabled = true;
-  syncBtn.textContent = "⏳ Syncing...";
-  showToast("Connecting to Supabase…", "info");
+  loginBtn.disabled = true;
+  loginBtn.textContent = "⏳ Logging in...";
+  showToast("Authenticating…", "info");
 
   try {
-    // Fetch one row from the profiles table matching this user's id
-    const response = await fetch(
-      `${url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=*`,
+    // 1) Authenticate via Supabase Auth REST API
+    const authRes = await fetch(
+      `${SUPABASE_URL}/auth/v1/token?grant_type=password`,
+      {
+        method: "POST",
+        headers: {
+          "apikey":       SUPABASE_ANON,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
+      }
+    );
+
+    if (!authRes.ok) {
+      const errBody = await authRes.json().catch(() => ({}));
+      const errMsg  = errBody.error_description || errBody.msg || errBody.error || `HTTP ${authRes.status}`;
+      throw new Error(errMsg);
+    }
+
+    const authData = await authRes.json();
+    const accessToken = authData.access_token;
+    const userId      = authData.user?.id;
+
+    if (!accessToken || !userId) {
+      throw new Error("Login succeeded but no session returned.");
+    }
+
+    // 2) Fetch profile from profiles table using the authenticated token
+    const profileRes = await fetch(
+      `${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=*`,
       {
         headers: {
-          "apikey":        key,
-          "Authorization": `Bearer ${key}`,
+          "apikey":        SUPABASE_ANON,
+          "Authorization": `Bearer ${accessToken}`,
           "Content-Type":  "application/json",
         },
       }
     );
 
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}));
-      throw new Error(body.message || `HTTP ${response.status}`);
+    if (!profileRes.ok) {
+      const body = await profileRes.json().catch(() => ({}));
+      throw new Error(body.message || `Profile fetch failed: HTTP ${profileRes.status}`);
     }
 
-    const rows = await response.json();
+    const rows = await profileRes.json();
     if (!Array.isArray(rows) || rows.length === 0) {
-      throw new Error("No row found for this User ID in the profiles table.");
+      throw new Error("No profile row found for your account in the 'profiles' table.");
     }
 
-    const profile   = rows[0];
-    const syncedAt  = new Date().toISOString();
+    const profile  = rows[0];
+    const syncedAt = new Date().toISOString();
 
-    // Persist credentials + profile in storage
+    // 3) Persist auth session + profile
     chrome.storage.sync.set({
-      mitraSupabase: { url, anonKey: key, userId },
+      mitraAuth:     { access_token: accessToken, email, userId },
       mitraProfile:  profile,
       mitraSyncTime: syncedAt,
     }, () => {
-      showToast("✅ Profile synced from Supabase!", "success");
+      showToast("✅ Logged in & profile loaded!", "success");
+      showLoggedIn(email);
       showProfile(profile, syncedAt);
+      loginPassword.value = "";
     });
 
   } catch (err) {
@@ -142,29 +179,100 @@ syncBtn.addEventListener("click", async () => {
     connBadge.className = "conn-missing conn-status-badge";
     connBadge.textContent = "❌ " + err.message;
   } finally {
-    syncBtn.disabled = false;
-    syncBtn.textContent = "🔄 Sync Profile";
+    loginBtn.disabled = false;
+    loginBtn.textContent = "🔑 Login";
   }
 });
 
-// ─── Supabase: Disconnect ────────────────────────────────────────────────────
-unsyncBtn.addEventListener("click", () => {
-  chrome.storage.sync.remove(["mitraSupabase", "mitraProfile", "mitraSyncTime"], () => {
-    sbUrl.value = ""; sbAnonKey.value = ""; sbUserId.value = "";
-    profileDisplay.style.display = "none";
-    profileDataList.innerHTML = "";
-    connBadge.className = "conn-missing conn-status-badge";
-    connBadge.textContent = "🔌 Not connected to Supabase";
-    showToast("🗑 Supabase connection removed.", "info");
-  });
+// ─── Refresh Profile ──────────────────────────────────────────────────────────
+refreshBtn.addEventListener("click", async () => {
+  refreshBtn.disabled = true;
+  refreshBtn.textContent = "⏳ Refreshing...";
+
+  try {
+    const result = await new Promise(resolve =>
+      chrome.storage.sync.get(["mitraAuth"], resolve)
+    );
+
+    if (!result.mitraAuth?.access_token) {
+      throw new Error("Not logged in. Please login again.");
+    }
+
+    const { access_token, userId } = result.mitraAuth;
+
+    const profileRes = await fetch(
+      `${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=*`,
+      {
+        headers: {
+          "apikey":        SUPABASE_ANON,
+          "Authorization": `Bearer ${access_token}`,
+          "Content-Type":  "application/json",
+        },
+      }
+    );
+
+    if (!profileRes.ok) {
+      const body = await profileRes.json().catch(() => ({}));
+      throw new Error(body.message || `HTTP ${profileRes.status}`);
+    }
+
+    const rows = await profileRes.json();
+    if (!Array.isArray(rows) || rows.length === 0) {
+      throw new Error("No profile found.");
+    }
+
+    const profile  = rows[0];
+    const syncedAt = new Date().toISOString();
+
+    chrome.storage.sync.set({ mitraProfile: profile, mitraSyncTime: syncedAt }, () => {
+      showToast("✅ Profile refreshed!", "success");
+      showProfile(profile, syncedAt);
+    });
+
+  } catch (err) {
+    showToast("❌ " + err.message, "error");
+  } finally {
+    refreshBtn.disabled = false;
+    refreshBtn.textContent = "🔄 Refresh Profile";
+  }
 });
+
+// ─── Logout ──────────────────────────────────────────────────────────────────
+logoutBtn.addEventListener("click", () => {
+  chrome.storage.sync.remove(
+    ["mitraAuth", "mitraProfile", "mitraSyncTime"],
+    () => {
+      showLoggedOut();
+      profileDataList.innerHTML = "";
+      showToast("🚪 Logged out.", "info");
+    }
+  );
+});
+
+// ─── UI State Helpers ─────────────────────────────────────────────────────────
+function showLoggedIn(email) {
+  loginSection.style.display    = "none";
+  loggedinSection.style.display = "flex";
+  loggedinSection.style.flexDirection = "column";
+  loggedinSection.style.gap = "13px";
+  userEmailDisplay.textContent  = email;
+  connBadge.className   = "conn-ok conn-status-badge";
+  connBadge.textContent = `✅ Logged in as ${email}`;
+}
+
+function showLoggedOut() {
+  loginSection.style.display    = "flex";
+  loginSection.style.flexDirection = "column";
+  loginSection.style.gap = "13px";
+  loggedinSection.style.display = "none";
+  connBadge.className   = "conn-missing conn-status-badge";
+  connBadge.textContent = "🔒 Not logged in";
+}
 
 // ─── Display synced profile (read-only) ───────────────────────────────────────
 function showProfile(profile, syncedAt) {
-  profileDisplay.style.display = "block";
   profileDataList.innerHTML = "";
 
-  // Show all non-null, non-id columns
   Object.entries(profile)
     .filter(([k]) => k !== "id")  // hide uuid
     .forEach(([key, val]) => {
@@ -181,9 +289,6 @@ function showProfile(profile, syncedAt) {
     const d = new Date(syncedAt);
     syncTimeEl.textContent = d.toLocaleString();
   }
-
-  connBadge.className = "conn-ok conn-status-badge";
-  connBadge.textContent = `✅ Connected — ${Object.keys(profile).length} fields loaded`;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -204,7 +309,6 @@ function showToast(msg, type = "info") {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
 }
 
-// Make column key human-readable: "income_source" → "Income Source"
 function escKey(k) {
   return k.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase());
 }

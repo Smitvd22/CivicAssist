@@ -96,6 +96,8 @@
     .btn-primary:active { transform: translateY(0); }
     .btn-secondary { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.7); }
     .btn-secondary:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .btn-danger { background: rgba(245,87,108,0.12); border: 1px solid rgba(245,87,108,0.25); color: #f5576c; }
+    .btn-danger:hover { background: rgba(245,87,108,0.2); }
 
     /* Profile data card */
     .profile-data-row {
@@ -115,6 +117,20 @@
     }
     .conn-ok      { background: rgba(67,233,123,0.1); border:1px solid rgba(67,233,123,0.25); color:#43e97b; }
     .conn-missing { background: rgba(250,184,64,0.08); border:1px solid rgba(250,184,64,0.22); color:#fab840; }
+
+    /* Logged-in user info */
+    .user-email-badge {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 14px; border-radius: 12px;
+      background: rgba(102,126,234,0.1); border: 1px solid rgba(102,126,234,0.25);
+      font-size: 13px; color: rgba(255,255,255,0.85);
+    }
+    .user-email-badge .user-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0;
+    }
 
     #tab-profile { max-height: 430px; overflow-y: auto; }
     #tab-profile::-webkit-scrollbar { width: 3px; }
@@ -153,7 +169,7 @@
   <!-- Tabs -->
   <div class="popup-tabs">
     <button class="tab-btn active" data-tab="settings">⚙️ Settings</button>
-    <button class="tab-btn"        data-tab="profile" >🔌 Supabase Profile</button>
+    <button class="tab-btn"        data-tab="profile" >👤 Login &amp; Profile</button>
   </div>
 
   <!-- ══ SETTINGS TAB ══ -->
@@ -186,59 +202,73 @@
       <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px">What MITRA Does</div>
       <div style="font-size:12px;color:rgba(255,255,255,0.55);display:flex;flex-direction:column;gap:5px">
         <div>✨ Simplifies complex policy text on selection</div>
-        <div>💬 Conversational follow-up in EN & HI</div>
+        <div>💬 Conversational follow-up in EN &amp; HI</div>
         <div>📝 Auto-detects &amp; fills government forms</div>
-        <div>👤 Fetches your profile from Supabase</div>
+        <div>🎤 Voice-fill forms interactively</div>
+        <div>👤 Login with email to auto-load your profile</div>
         <div>🔒 API key stays in your browser only</div>
       </div>
     </div>
 
   </div>
 
-  <!-- ══ PROFILE TAB ══ -->
+  <!-- ══ LOGIN & PROFILE TAB ══ -->
   <div class="tab-panel" id="tab-profile">
 
-    <!-- Connection status -->
+    <!-- Connection / login status -->
     <div class="conn-missing conn-status-badge" id="conn-status-badge">
-      🔌 Not connected to Supabase
+      🔒 Not logged in
     </div>
 
-    <!-- Supabase credentials -->
-    <div class="section-heading">🔗 Supabase Connection</div>
+    <!-- Login form (shown when logged out) -->
+    <div id="login-section">
+      <div class="section-heading">🔐 Login with Supabase</div>
 
-    <div class="form-group">
-      <label class="form-label" for="sb-url">Project URL</label>
-      <input type="url" id="sb-url" class="form-input"
-             placeholder="https://xxxx.supabase.co" autocomplete="off"/>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label" for="sb-anon-key">Anon Key</label>
-      <div class="form-input-wrap">
-        <input type="password" id="sb-anon-key" class="form-input with-toggle"
-               placeholder="eyJh..." autocomplete="off"/>
-        <button class="toggle-visibility" id="toggle-sb">👁</button>
+      <div class="form-group">
+        <label class="form-label" for="login-email">Email</label>
+        <input type="email" id="login-email" class="form-input"
+               placeholder="your@email.com" autocomplete="email" />
       </div>
+
+      <div class="form-group">
+        <label class="form-label" for="login-password">Password</label>
+        <div class="form-input-wrap">
+          <input type="password" id="login-password" class="form-input with-toggle"
+                 placeholder="Enter your password" autocomplete="current-password" />
+          <button class="toggle-visibility" id="toggle-pwd">👁</button>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" id="login-btn">🔑 Login</button>
+      </div>
+
+      <span class="form-hint">
+        Enter the email and password you registered with on the MITRA platform.
+      </span>
     </div>
 
-    <div class="form-group">
-      <label class="form-label" for="sb-user-id">Your User ID (UUID)</label>
-      <input type="text" id="sb-user-id" class="form-input"
-             placeholder="4eea9446-6644-4f55-9273-..." autocomplete="off"/>
-      <span class="form-hint">Copy from your Supabase profiles table → id column.</span>
-    </div>
+    <!-- Logged-in section (shown when logged in) -->
+    <div id="loggedin-section" style="display:none">
 
-    <div class="btn-row">
-      <button class="btn btn-primary"   id="sync-btn">🔄 Sync Profile</button>
-      <button class="btn btn-secondary" id="unsync-btn">🗑 Disconnect</button>
-    </div>
+      <!-- User email badge -->
+      <div class="user-email-badge" id="user-email-badge">
+        <div class="user-avatar">👤</div>
+        <span id="user-email-display">user@email.com</span>
+      </div>
 
-    <!-- Synced profile display (read-only) -->
-    <div id="profile-display" style="display:none">
-      <div class="section-heading" style="margin-top:2px">👤 Synced Profile Data</div>
-      <div id="profile-data-list" style="display:flex;flex-direction:column;gap:6px"></div>
-      <div style="font-size:11px;color:rgba(255,255,255,0.25);margin-top:4px;text-align:right">
-        Last synced: <span id="sync-time">—</span>
+      <!-- Synced profile display (read-only) -->
+      <div id="profile-display">
+        <div class="section-heading" style="margin-top:2px">👤 Your Profile Data</div>
+        <div id="profile-data-list" style="display:flex;flex-direction:column;gap:6px"></div>
+        <div style="font-size:11px;color:rgba(255,255,255,0.25);margin-top:4px;text-align:right">
+          Last synced: <span id="sync-time">—</span>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary"   id="refresh-btn">🔄 Refresh Profile</button>
+        <button class="btn btn-danger"    id="logout-btn">🚪 Logout</button>
       </div>
     </div>
 

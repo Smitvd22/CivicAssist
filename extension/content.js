@@ -224,16 +224,25 @@
     state.panelOpen = false;
     panel.classList.remove("mitra-panel-open");
     stopAllTTS();
+    stopVoiceSession();
+    showLangSelector(true);
+  }
+
+  function showLangSelector(show) {
+    const ls = panel.querySelector("#mitra-lang-select");
+    if (ls) ls.style.display = show ? "" : "none";
   }
 
   function fullReset() {
     stopAllTTS();
+    stopVoiceSession();
     state.cache      = { "en-US": null, "hi-IN": null };
     state.history    = { "en-US": [], "hi-IN": [] };
     state.selectedText = "";
     state.isLoading  = false;
     state.language   = "en-US";
     syncLangSelector();
+    showLangSelector(true);
     panelContent.innerHTML = renderEmptyState();
     actionBar.style.display = "none";
     setFollowupButtonsDisabled(false);
@@ -798,6 +807,7 @@
     state.isLoading = true;
     panelContent.innerHTML = "";
     actionBar.style.display = "none";
+    showLangSelector(false);  // hide EN/HI in autofill mode
 
     // Header card
     const hdr = document.createElement("div");
@@ -808,7 +818,7 @@
           <span class="mitra-card-emoji">📝</span>
           <span class="mitra-card-title">Form Detected</span>
         </div>
-        <p class="mitra-card-body">MITRA found a form on this page. I can explain each field and autofill it with your saved profile.</p>
+        <p class="mitra-card-body">MITRA found a form on this page. I can explain each field and autofill it with your saved profile, or fill them interactively using voice.</p>
       </div>`;
     panelContent.appendChild(hdr);
 
@@ -854,30 +864,32 @@
       });
     });
 
-    // Autofill button card
+    // Autofill + Voice Fill buttons
     const btnCard = document.createElement("div");
     btnCard.className = "mitra-chat-bubble";
     btnCard.innerHTML = `
       <div class="mitra-card mitra-card-followup">
         <div class="mitra-card-header">
           <span class="mitra-card-emoji">🤖</span>
-          <span class="mitra-card-title">Autofill with your profile</span>
+          <span class="mitra-card-title">Fill the form</span>
         </div>
         <p class="mitra-card-body" style="margin-bottom:12px">
-          MITRA will use your saved profile to fill in the fields intelligently using AI.
-          It will only fill fields it's confident about.
+          Use <b>Auto-fill</b> to instantly fill matching fields from your Supabase profile,
+          or <b>Voice Fill</b> to fill each field interactively using your microphone.
         </p>
-        <button class="mitra-autofill-trigger-btn" id="mitra-autofill-go">✨ Autofill Now</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="mitra-autofill-trigger-btn" id="mitra-autofill-go">✨ Autofill Now</button>
+          <button class="mitra-voice-fill-btn" id="mitra-voice-go">🎤 Voice Fill</button>
+        </div>
       </div>`;
     panelContent.appendChild(btnCard);
 
     state.isLoading = false;
     panelContent.scrollTop = 0;
 
-    // Wire up the autofill trigger button
-    panel.querySelector("#mitra-autofill-go").addEventListener("click", () => {
-      runAutofill(fields);
-    });
+    // Wire up buttons
+    panel.querySelector("#mitra-autofill-go").addEventListener("click", () => runAutofill(fields));
+    panel.querySelector("#mitra-voice-go").addEventListener("click", () => startVoiceFill(fields));
   }
 
   // ── Explain a specific form field via Groq ────────────────────────────────
@@ -983,8 +995,8 @@
     }
 
     if (!profile || Object.values(profile).every(v => v === null || v === undefined || String(v).trim() === "")) {
-      appendResultCard("error", "⚠️", "No profile synced",
-        "Please open the MITRA popup → 'Supabase Profile' tab and sync your profile first.");
+      appendResultCard("error", "⚠️", "No profile found",
+        "Please open the MITRA popup → 'Login & Profile' tab and log in first.");
       if (btn) { btn.disabled = false; btn.textContent = "✨ Autofill Now"; }
       return;
     }
@@ -1110,6 +1122,253 @@
   function onFieldOut(e) {
     clearTimeout(tooltipTimer);
     if (fieldTooltip) fieldTooltip.style.display = "none";
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════
+  //  CONVERSATIONAL VOICE FILL MODULE
+  // ═══════════════════════════════════════════════════════════════════════
+  let voiceSession = null;  // { recognition, cancelled }
+
+  function stopVoiceSession() {
+    if (voiceSession) {
+      voiceSession.cancelled = true;
+      try { voiceSession.recognition.abort(); } catch (_) {}
+      voiceSession = null;
+    }
+    window.speechSynthesis.cancel();
+  }
+
+  /**
+   * Conversational voice fill: iterate through each form field,
+   * ask the user via TTS, listen via SpeechRecognition, fill the field.
+   */
+  async function startVoiceFill(fields) {
+    const voiceBtn = panel.querySelector("#mitra-voice-go");
+    if (voiceBtn) { voiceBtn.disabled = true; voiceBtn.textContent = "🎤 Listening..."; }
+
+    // Check browser support
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      appendResultCard("error", "⚠️", "Not supported",
+        "Your browser does not support Speech Recognition. Please use Chrome.");
+      if (voiceBtn) { voiceBtn.disabled = false; voiceBtn.textContent = "🎤 Voice Fill"; }
+      return;
+    }
+
+    // Collect the actual DOM elements for filling
+    const fillableFields = [];
+    detectedForms.forEach(form => {
+      const inputs = Array.from(form.querySelectorAll(
+        "input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=reset]):not([type=image]):not([type=checkbox]):not([type=radio]), select, textarea"
+      ));
+      inputs.forEach(el => {
+        const label = getFieldLabel(el) || el.placeholder || el.name || el.id;
+        if (!label) return;
+        // Skip password fields
+        if (el.type === "password") return;
+        fillableFields.push({ el, label, type: el.type || el.tagName.toLowerCase() });
+      });
+    });
+
+    if (fillableFields.length === 0) {
+      appendResultCard("warning", "🤔", "No fields", "No fillable fields found for voice input.");
+      if (voiceBtn) { voiceBtn.disabled = false; voiceBtn.textContent = "🎤 Voice Fill"; }
+      return;
+    }
+
+    // Intro message
+    appendVoiceBubble("assistant", "🎤", "Voice Fill Started",
+      `I'll ask you for each field one by one. Speak your answer clearly after the beep. Say <b>"skip"</b> to skip a field or <b>"stop"</b> to end.`);
+    await speakAndWait("Let's fill this form together. I'll ask for each field. Say skip to skip, or stop to end.");
+
+    let filled = 0;
+
+    for (let i = 0; i < fillableFields.length; i++) {
+      if (voiceSession?.cancelled) break;
+
+      const { el, label, type } = fillableFields[i];
+
+      // Skip fields that already have values
+      if (el.value && el.value.trim()) {
+        appendVoiceBubble("system", "⏭️", label, `Already filled: "${el.value}" — skipping.`);
+        continue;
+      }
+
+      // Ask the question
+      const question = `What is your ${label}?`;
+      appendVoiceBubble("assistant", "🤖", label, escHtml(question));
+      await speakAndWait(question);
+
+      // Listen for answer
+      const answer = await listenForAnswer(SpeechRecognition);
+
+      if (answer === null) {
+        // Recognition failed or was cancelled
+        appendVoiceBubble("system", "⚠️", "Mic error",
+          "Couldn't hear you. Moving to next field.");
+        continue;
+      }
+
+      const trimmed = answer.trim();
+
+      if (/^stop$/i.test(trimmed)) {
+        appendVoiceBubble("system", "🛑", "Stopped", "Voice fill ended by user.");
+        await speakAndWait("Okay, stopping voice fill.");
+        break;
+      }
+
+      if (/^skip$/i.test(trimmed)) {
+        appendVoiceBubble("system", "⏭️", label, "Skipped.");
+        continue;
+      }
+
+      // Show what user said
+      appendVoiceBubble("user", "🗣️", "You said", `"${escHtml(trimmed)}"`);
+
+      // Fill the field
+      fillField(el, trimmed);
+      filled++;
+
+      // Visual highlight
+      el.style.outline = "2px solid rgba(67,233,123,0.7)";
+      el.style.transition = "outline 0.3s";
+      setTimeout(() => { el.style.outline = ""; }, 3000);
+
+      // Brief confirm
+      appendVoiceBubble("system", "✅", label, `Filled with: "${escHtml(trimmed)}"`);
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+
+      // Small pause between fields
+      await wait(500);
+    }
+
+    // Done
+    appendResultCard(
+      filled > 0 ? "success" : "warning",
+      filled > 0 ? "✅" : "🤔",
+      filled > 0 ? `Voice filled ${filled} field(s)!` : "No fields filled",
+      filled > 0
+        ? "Please review the filled values before submitting."
+        : "No fields were filled via voice. Try again or use Autofill.",
+    );
+    await speakAndWait(filled > 0
+      ? `Done! I filled ${filled} fields. Please review before submitting.`
+      : "No fields were filled. You can try again.");
+
+    if (voiceBtn) { voiceBtn.disabled = false; voiceBtn.textContent = "🎤 Voice Fill"; }
+    voiceSession = null;
+  }
+
+  /**
+   * Speak text via TTS and wait for it to finish.
+   */
+  function speakAndWait(text) {
+    return new Promise(resolve => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      utterance.onend = resolve;
+      utterance.onerror = resolve;
+      window.speechSynthesis.speak(utterance);
+      // Safety timeout in case onend doesn't fire
+      setTimeout(resolve, Math.max(3000, text.length * 80));
+    });
+  }
+
+  /**
+   * Listen for a spoken answer using Web Speech Recognition.
+   * Returns the transcript string, or null on failure.
+   */
+  function listenForAnswer(SpeechRecognition) {
+    return new Promise(resolve => {
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.continuous = false;
+
+      voiceSession = { recognition, cancelled: false };
+
+      // Show mic indicator
+      showMicIndicator(true);
+
+      let resolved = false;
+      const finish = (val) => {
+        if (resolved) return;
+        resolved = true;
+        showMicIndicator(false);
+        resolve(val);
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0]?.[0]?.transcript || "";
+        finish(transcript);
+      };
+
+      recognition.onerror = (event) => {
+        if (event.error === "no-speech" || event.error === "aborted") {
+          finish(null);
+        } else {
+          finish(null);
+        }
+      };
+
+      recognition.onend = () => {
+        finish(null); // if no result came
+      };
+
+      try {
+        recognition.start();
+      } catch (e) {
+        finish(null);
+      }
+
+      // Timeout after 10 seconds
+      setTimeout(() => {
+        if (!resolved) {
+          try { recognition.stop(); } catch (_) {}
+          finish(null);
+        }
+      }, 10000);
+    });
+  }
+
+  /**
+   * Show/hide a pulsing mic indicator in the panel.
+   */
+  function showMicIndicator(show) {
+    let mic = panel.querySelector("#mitra-mic-indicator");
+    if (show) {
+      if (!mic) {
+        mic = document.createElement("div");
+        mic.id = "mitra-mic-indicator";
+        mic.innerHTML = `<span class="mitra-mic-pulse"></span> <span>🎤 Listening… speak now</span>`;
+        panelContent.appendChild(mic);
+      }
+      panelContent.scrollTop = panelContent.scrollHeight;
+    } else {
+      if (mic) mic.remove();
+    }
+  }
+
+  /**
+   * Append a voice conversation bubble to the panel.
+   */
+  function appendVoiceBubble(role, emoji, label, bodyHtml) {
+    const bubble = document.createElement("div");
+    const roleClass = role === "user" ? "mitra-card-example" : role === "assistant" ? "mitra-card-summary" : "mitra-card-keys";
+    bubble.className = "mitra-chat-bubble";
+    bubble.innerHTML = `
+      <div class="mitra-card ${roleClass}">
+        <div class="mitra-card-header">
+          <span class="mitra-card-emoji">${emoji}</span>
+          <span class="mitra-card-title">${escHtml(label)}</span>
+        </div>
+        <p class="mitra-card-body">${bodyHtml}</p>
+      </div>`;
+    panelContent.appendChild(bubble);
+    panelContent.scrollTop = panelContent.scrollHeight;
   }
 
 })();
