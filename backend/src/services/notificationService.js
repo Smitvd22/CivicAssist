@@ -1,5 +1,5 @@
 const whatsappService = require('./whatsappService');
-const supabase = require('../config/supabase');
+const { supabase } = require('../config/supabase');
 const schemeModel = require('../models/schemeModel');
 const { evaluateProfile } = require('./eligibilityService');
 const { getRecommendedSchemes } = require('./similarityService');
