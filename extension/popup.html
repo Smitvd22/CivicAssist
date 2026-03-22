@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MITRA Settings</title>
+  <title>MITRA</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -34,30 +34,18 @@
     .logo-text h1 { font-size: 17px; font-weight: 700; }
     .logo-text p  { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 1px; }
 
-    /* Tabs */
-    .popup-tabs {
-      display: flex; border-bottom: 1px solid rgba(255,255,255,0.08);
-      background: rgba(255,255,255,0.02);
-    }
-    .tab-btn {
-      flex: 1; padding: 10px; background: none; border: none;
-      font-family: inherit; font-size: 12px; font-weight: 600;
-      color: rgba(255,255,255,0.38); cursor: pointer; transition: all 0.2s;
-      border-bottom: 2px solid transparent;
-    }
-    .tab-btn.active { color: #fff; border-bottom-color: #667eea; background: rgba(102,126,234,0.08); }
-
-    /* Tab panels */
-    .tab-panel { display: none; padding: 16px 24px; }
-    .tab-panel.active { display: flex; flex-direction: column; gap: 13px; }
+    /* Main content */
+    .popup-content { padding: 16px 24px; display: flex; flex-direction: column; gap: 13px; max-height: 430px; overflow-y: auto; }
+    .popup-content::-webkit-scrollbar { width: 3px; }
+    .popup-content::-webkit-scrollbar-thumb { background: rgba(102,126,234,0.35); border-radius:4px; }
 
     /* Status badge */
-    .status-badge { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px; font-size: 13px; font-weight: 500; }
-    .status-ok      { background: rgba(67,233,123,0.12); border:1px solid rgba(67,233,123,0.3); color:#43e97b; }
-    .status-missing { background: rgba(245,87,108,0.1);  border:1px solid rgba(245,87,108,0.3); color:#f5576c; }
-    .status-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
-    .status-ok      .status-dot { background:#43e97b; box-shadow:0 0 6px #43e97b; }
-    .status-missing .status-dot { background:#f5576c; }
+    .conn-status-badge {
+      display: flex; align-items: center; gap: 7px;
+      padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 500;
+    }
+    .conn-ok      { background: rgba(67,233,123,0.1); border:1px solid rgba(67,233,123,0.25); color:#43e97b; }
+    .conn-missing { background: rgba(250,184,64,0.08); border:1px solid rgba(250,184,64,0.22); color:#fab840; }
 
     /* Form */
     .form-group { display: flex; flex-direction: column; gap: 5px; }
@@ -79,7 +67,6 @@
     }
     .toggle-visibility:hover { color: rgba(255,255,255,0.8); }
     .form-hint { font-size: 11px; color: rgba(255,255,255,0.28); line-height: 1.5; }
-    .form-hint a { color: #667eea; text-decoration: none; }
 
     /* Section heading */
     .section-heading {
@@ -94,8 +81,6 @@
     .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; box-shadow: 0 4px 14px rgba(102,126,234,0.35); }
     .btn-primary:hover  { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(102,126,234,0.5); }
     .btn-primary:active { transform: translateY(0); }
-    .btn-secondary { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12); color: rgba(255,255,255,0.7); }
-    .btn-secondary:hover { background: rgba(255,255,255,0.12); color: #fff; }
     .btn-danger { background: rgba(245,87,108,0.12); border: 1px solid rgba(245,87,108,0.25); color: #f5576c; }
     .btn-danger:hover { background: rgba(245,87,108,0.2); }
 
@@ -109,14 +94,6 @@
     }
     .profile-data-key { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.4); text-transform: capitalize; }
     .profile-data-val { font-size: 13px; color: rgba(255,255,255,0.88); font-weight: 500; }
-
-    /* Connection status */
-    .conn-status-badge {
-      display: flex; align-items: center; gap: 7px;
-      padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 500;
-    }
-    .conn-ok      { background: rgba(67,233,123,0.1); border:1px solid rgba(67,233,123,0.25); color:#43e97b; }
-    .conn-missing { background: rgba(250,184,64,0.08); border:1px solid rgba(250,184,64,0.22); color:#fab840; }
 
     /* Logged-in user info */
     .user-email-badge {
@@ -132,9 +109,20 @@
       font-size: 13px; font-weight: 700; color: #fff; flex-shrink: 0;
     }
 
-    #tab-profile { max-height: 430px; overflow-y: auto; }
-    #tab-profile::-webkit-scrollbar { width: 3px; }
-    #tab-profile::-webkit-scrollbar-thumb { background: rgba(102,126,234,0.35); border-radius:4px; }
+    /* What MITRA Does info box */
+    .info-box {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 12px; padding: 12px;
+    }
+    .info-box-title {
+      font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.3);
+      text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px;
+    }
+    .info-box-list {
+      font-size: 12px; color: rgba(255,255,255,0.55);
+      display: flex; flex-direction: column; gap: 5px;
+    }
 
     /* Toast */
     #toast {
@@ -166,54 +154,8 @@
     </div>
   </div>
 
-  <!-- Tabs -->
-  <div class="popup-tabs">
-    <button class="tab-btn active" data-tab="settings">⚙️ Settings</button>
-    <button class="tab-btn"        data-tab="profile" >👤 Login &amp; Profile</button>
-  </div>
-
-  <!-- ══ SETTINGS TAB ══ -->
-  <div class="tab-panel active" id="tab-settings">
-
-    <div class="status-badge status-missing" id="status-badge">
-      <div class="status-dot"></div>
-      <span id="status-text">API key not configured</span>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label" for="api-key-input">Groq API Key</label>
-      <div class="form-input-wrap">
-        <input type="password" id="api-key-input" class="form-input with-toggle"
-               placeholder="gsk_..." autocomplete="off" spellcheck="false" />
-        <button class="toggle-visibility" id="toggle-vis" title="Show/hide key">👁</button>
-      </div>
-      <span class="form-hint">
-        No key?
-        <a href="https://console.groq.com/keys" target="_blank">Get one free from Groq Console →</a>
-      </span>
-    </div>
-
-    <div class="btn-row">
-      <button class="btn btn-primary"   id="save-btn" >💾 Save Key</button>
-      <button class="btn btn-secondary" id="clear-btn">🗑 Clear</button>
-    </div>
-
-    <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:12px;">
-      <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:8px">What MITRA Does</div>
-      <div style="font-size:12px;color:rgba(255,255,255,0.55);display:flex;flex-direction:column;gap:5px">
-        <div>✨ Simplifies complex policy text on selection</div>
-        <div>💬 Conversational follow-up in EN &amp; HI</div>
-        <div>📝 Auto-detects &amp; fills government forms</div>
-        <div>🎤 Voice-fill forms interactively</div>
-        <div>👤 Login with email to auto-load your profile</div>
-        <div>🔒 API key stays in your browser only</div>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- ══ LOGIN & PROFILE TAB ══ -->
-  <div class="tab-panel" id="tab-profile">
+  <!-- Main content (single page, no tabs) -->
+  <div class="popup-content">
 
     <!-- Connection / login status -->
     <div class="conn-missing conn-status-badge" id="conn-status-badge">
@@ -222,7 +164,7 @@
 
     <!-- Login form (shown when logged out) -->
     <div id="login-section">
-      <div class="section-heading">🔐 Login with Supabase</div>
+      <div class="section-heading">🔐 Login</div>
 
       <div class="form-group">
         <label class="form-label" for="login-email">Email</label>
@@ -244,20 +186,29 @@
       </div>
 
       <span class="form-hint">
-        Enter the email and password you registered with on the MITRA platform.
+        Enter your registered MITRA email and password.
       </span>
+
+      <div class="info-box">
+        <div class="info-box-title">What MITRA Does</div>
+        <div class="info-box-list">
+          <div>✨ Simplifies complex policy text</div>
+          <div>💬 Conversational follow-up in EN &amp; HI</div>
+          <div>📝 Auto-detects &amp; fills government forms</div>
+          <div>🎤 Voice-fill forms interactively</div>
+          <div>👤 Login to auto-load your profile</div>
+        </div>
+      </div>
     </div>
 
     <!-- Logged-in section (shown when logged in) -->
     <div id="loggedin-section" style="display:none">
 
-      <!-- User email badge -->
       <div class="user-email-badge" id="user-email-badge">
         <div class="user-avatar">👤</div>
         <span id="user-email-display">user@email.com</span>
       </div>
 
-      <!-- Synced profile display (read-only) -->
       <div id="profile-display">
         <div class="section-heading" style="margin-top:2px">👤 Your Profile Data</div>
         <div id="profile-data-list" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -267,8 +218,8 @@
       </div>
 
       <div class="btn-row">
-        <button class="btn btn-primary"   id="refresh-btn">🔄 Refresh Profile</button>
-        <button class="btn btn-danger"    id="logout-btn">🚪 Logout</button>
+        <button class="btn btn-primary" id="refresh-btn">🔄 Refresh Profile</button>
+        <button class="btn btn-danger"  id="logout-btn">🚪 Logout</button>
       </div>
     </div>
 

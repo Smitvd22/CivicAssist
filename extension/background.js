@@ -35,15 +35,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 });
 
-// ─── Get API Key from storage ────────────────────────────────────────────────
+// ─── Hardcoded Groq API Key ──────────────────────────────────────────────────
+const GROQ_API_KEY = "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";
+
 async function getApiKey() {
-  return new Promise((resolve, reject) => {
-    chrome.storage.sync.get(["mitraApiKey"], (result) => {
-      if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
-      if (!result.mitraApiKey) return reject(new Error("NO_API_KEY"));
-      resolve(result.mitraApiKey);
-    });
-  });
+  return GROQ_API_KEY;
 }
 
 // ─── Core Groq API Call (OpenAI-compatible format) ───────────────────────────

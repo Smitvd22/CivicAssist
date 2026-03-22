@@ -1,23 +1,14 @@
 /**
  * MITRA Popup Script
- * Settings: Groq API key management
- * Profile: Email/password login via Supabase Auth → auto-fetch profile
+ * Email/password login via Supabase Auth → auto-fetch profile
+ * Groq API key is hardcoded in background.js — no user config needed.
  */
 
 // ─── Hardcoded Supabase Config ────────────────────────────────────────────────
 const SUPABASE_URL  = "https://erxhvjzcjzxvjqfgxone.supabase.co";
 const SUPABASE_ANON = "sb_publishable_6MpejPfkX5FF2_3KIv9shw_gFuGVb3z";
 
-// ─── DOM refs: Settings ───────────────────────────────────────────────────────
-const apiKeyInput = document.getElementById("api-key-input");
-const saveBtn     = document.getElementById("save-btn");
-const clearBtn    = document.getElementById("clear-btn");
-const statusBadge = document.getElementById("status-badge");
-const statusText  = document.getElementById("status-text");
-const toggleVis   = document.getElementById("toggle-vis");
-const toast       = document.getElementById("toast");
-
-// ─── DOM refs: Login & Profile ────────────────────────────────────────────────
+// ─── DOM refs ─────────────────────────────────────────────────────────────────
 const loginSection     = document.getElementById("login-section");
 const loggedinSection  = document.getElementById("loggedin-section");
 const loginEmail       = document.getElementById("login-email");
@@ -30,29 +21,15 @@ const profileDataList  = document.getElementById("profile-data-list");
 const syncTimeEl       = document.getElementById("sync-time");
 const refreshBtn       = document.getElementById("refresh-btn");
 const logoutBtn        = document.getElementById("logout-btn");
+const toast            = document.getElementById("toast");
 
 let toastTimer = null;
-
-// ─── Tab switching ─────────────────────────────────────────────────────────────
-document.querySelectorAll(".tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
-  });
-});
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
 document.addEventListener("DOMContentLoaded", () => {
   chrome.storage.sync.get(
-    ["mitraApiKey", "mitraAuth", "mitraProfile", "mitraSyncTime"],
+    ["mitraAuth", "mitraProfile", "mitraSyncTime"],
     (result) => {
-      // API key
-      if (result.mitraApiKey) { apiKeyInput.value = result.mitraApiKey; setStatus(true); }
-      else setStatus(false);
-
-      // Auth session
       if (result.mitraAuth && result.mitraAuth.access_token) {
         showLoggedIn(result.mitraAuth.email);
         if (result.mitraProfile) {
@@ -64,30 +41,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   );
 });
-
-// ─── Settings: Save Key ────────────────────────────────────────────────────────
-saveBtn.addEventListener("click", () => {
-  const key = apiKeyInput.value.trim();
-  if (!key) { showToast("Please enter your API key first.", "error"); apiKeyInput.focus(); return; }
-  if (!key.startsWith("gsk_")) { showToast("Doesn't look like a valid Groq API key.", "error"); return; }
-
-  chrome.storage.sync.set({ mitraApiKey: key }, () => {
-    if (chrome.runtime.lastError) showToast("Failed to save. Try again.", "error");
-    else { setStatus(true); showToast("✅ API key saved!", "success"); }
-  });
-});
-
-clearBtn.addEventListener("click", () => {
-  chrome.storage.sync.remove(["mitraApiKey"], () => {
-    apiKeyInput.value = ""; setStatus(false); showToast("🗑 Key cleared.", "info");
-  });
-});
-
-toggleVis.addEventListener("click", () => {
-  apiKeyInput.type = apiKeyInput.type === "password" ? "text" : "password";
-  toggleVis.textContent = apiKeyInput.type === "password" ? "👁" : "🙈";
-});
-apiKeyInput.addEventListener("keydown", e => { if (e.key === "Enter") saveBtn.click(); });
 
 // ─── Password toggle ─────────────────────────────────────────────────────────
 togglePwd.addEventListener("click", () => {
@@ -129,7 +82,7 @@ loginBtn.addEventListener("click", async () => {
       throw new Error(errMsg);
     }
 
-    const authData = await authRes.json();
+    const authData    = await authRes.json();
     const accessToken = authData.access_token;
     const userId      = authData.user?.id;
 
@@ -137,7 +90,7 @@ loginBtn.addEventListener("click", async () => {
       throw new Error("Login succeeded but no session returned.");
     }
 
-    // 2) Fetch profile from profiles table using the authenticated token
+    // 2) Fetch profile from profiles table
     const profileRes = await fetch(
       `${SUPABASE_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=*`,
       {
@@ -274,7 +227,7 @@ function showProfile(profile, syncedAt) {
   profileDataList.innerHTML = "";
 
   Object.entries(profile)
-    .filter(([k]) => k !== "id")  // hide uuid
+    .filter(([k]) => k !== "id")
     .forEach(([key, val]) => {
       if (val === null || val === undefined || val === "") return;
       const row = document.createElement("div");
@@ -292,16 +245,6 @@ function showProfile(profile, syncedAt) {
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-function setStatus(configured) {
-  if (configured) {
-    statusBadge.className = "status-badge status-ok";
-    statusText.textContent = "API key configured — MITRA is ready!";
-  } else {
-    statusBadge.className = "status-badge status-missing";
-    statusText.textContent = "API key not configured";
-  }
-}
-
 function showToast(msg, type = "info") {
   clearTimeout(toastTimer);
   toast.textContent = msg;
@@ -314,5 +257,5 @@ function escKey(k) {
 }
 
 function escHtml(str) {
-  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return str.replace(/&/g, "&amp;").replace(/<'/g, "&lt;").replace(/>/g, "&gt;");
 }
