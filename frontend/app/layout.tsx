@@ -15,45 +15,58 @@ export const metadata: Metadata = {
   description: 'Discover government schemes you are eligible for. Powered by intelligent matching.'
 };
 
-export default function RootLayout({
-  children
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${spaceGrotesk.variable} ${manrope.variable}`}>
-      <body className="bg-surface text-onSurface font-body min-h-screen relative overflow-x-hidden">
-        <div className="absolute top-[-5%] right-[5%] w-[700px] h-[700px] rounded-full bg-[radial-gradient(circle,theme(colors.primary)_0%,transparent_70%)] blur-[120px] mix-blend-screen pointer-events-none z-0" style={{ opacity: 'var(--glow-opacity)' }}></div>
-        <div className="absolute bottom-[-10%] left-[-5%] w-[900px] h-[900px] rounded-full bg-[radial-gradient(circle,theme(colors.secondary)_0%,transparent_70%)] blur-[120px] mix-blend-screen pointer-events-none z-0" style={{ opacity: 'var(--glow-opacity)' }}></div>
+      <body className="bg-surface text-onSurface font-body min-h-screen relative">
+        {/* Simple gradient glow — no animation */}
+        <div className="fixed top-0 right-0 w-[600px] h-[600px] rounded-full blur-[200px] pointer-events-none z-0"
+          style={{ background: 'radial-gradient(circle, var(--color-primary) 0%, transparent 70%)', opacity: 'var(--glow-opacity)' }}
+        />
+        <div className="fixed bottom-0 left-0 w-[500px] h-[500px] rounded-full blur-[200px] pointer-events-none z-0"
+          style={{ background: 'radial-gradient(circle, var(--color-secondary) 0%, transparent 70%)', opacity: 'var(--glow-opacity)' }}
+        />
 
-        <header className="border-b border-outlineGhost relative z-10 bg-transparent">
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-4 lg:px-[5%]">
+        {/* ═══ Header ═══ */}
+        <header className="sticky top-0 z-40 bg-surface/80 backdrop-blur-xl border-b border-outlineGhost">
+          <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3 lg:px-10">
             <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary to-primaryContainer flex items-center justify-center shadow-[0_0_16px_rgba(68,216,241,0.2)]">
-                <span className="text-sm font-bold text-onPrimary">CA</span>
+              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+                <span className="text-xs font-bold text-onPrimary">CA</span>
               </div>
-              <span className="font-display text-xl font-bold tracking-tight text-onSurface group-hover:text-primary transition-colors">
-                CivicAssist
-              </span>
+              <span className="font-display text-lg font-bold tracking-tight">CivicAssist</span>
             </Link>
-            <nav className="flex items-center gap-4 text-sm font-body text-onSurfaceVariant">
-              <Link href="/" className="hidden sm:inline hover:text-primary transition-colors">Home</Link>
-              <ExploreLink className="hidden sm:inline hover:text-primary transition-colors" />
-              <Link href="/applied" className="hidden sm:inline hover:text-primary transition-colors">Applied</Link>
-              <ThemeToggle />
-              <ProfileMenu />
+
+            <nav className="flex items-center gap-1 text-sm">
+              <Link href="/" className="hidden sm:inline-flex px-3 py-1.5 nav-link nav-link-active">Home</Link>
+              <ExploreLink className="hidden sm:inline-flex px-3 py-1.5 nav-link" />
+              <Link href="/applied" className="hidden sm:inline-flex px-3 py-1.5 nav-link">Applied</Link>
+
+              <div className="flex items-center gap-2 ml-4">
+                <ThemeToggle />
+                <ProfileMenu />
+              </div>
             </nav>
           </div>
         </header>
-        <main className="mx-auto max-w-[1440px] px-6 pb-24 pt-12 lg:px-[5%] relative z-10">
+
+        {/* ═══ Main ═══ */}
+        <main className="mx-auto max-w-7xl px-6 pb-20 pt-8 lg:px-10 relative z-10">
           {children}
         </main>
-        <footer className="border-t border-outlineGhost relative z-10">
-          <div className="mx-auto max-w-[1440px] px-6 py-8 lg:px-[5%] flex flex-col sm:flex-row items-center justify-between gap-4">
-            <span className="text-xs font-body text-onSurfaceVariant">© 2024 CivicAssist. All rights reserved.</span>
-            <div className="flex gap-6 text-xs font-body text-onSurfaceVariant">
-              <a href="#" className="hover:text-primary transition-colors">Privacy Policy</a>
-              <a href="#" className="hover:text-primary transition-colors">Terms of Service</a>
+
+        {/* ═══ Footer ═══ */}
+        <footer className="relative z-10 border-t border-outlineGhost bg-surfaceContainer/50">
+          <div className="mx-auto max-w-7xl px-6 py-10 lg:px-10">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <span className="text-xs text-onSurfaceVariant">
+                © 2024 CivicAssist. All rights reserved.
+              </span>
+              <div className="flex items-center gap-6 text-xs text-onSurfaceVariant">
+                <a href="#" className="hover:text-primary transition-colors">Privacy Policy</a>
+                <a href="#" className="hover:text-primary transition-colors">Terms of Service</a>
+                <a href="#" className="hover:text-primary transition-colors">Contact Support</a>
+              </div>
             </div>
           </div>
         </footer>

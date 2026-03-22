@@ -7,10 +7,7 @@ export default function ThemeToggle() {
 
   useEffect(() => {
     const saved = localStorage.getItem('civicassist.theme') as 'dark' | 'light' | null;
-    if (saved) {
-      setTheme(saved);
-      document.documentElement.setAttribute('data-theme', saved);
-    }
+    if (saved) { setTheme(saved); document.documentElement.setAttribute('data-theme', saved); }
   }, []);
 
   const toggle = () => {
@@ -24,7 +21,7 @@ export default function ThemeToggle() {
     <button
       onClick={toggle}
       aria-label="Toggle theme"
-      className="w-9 h-9 rounded-full flex items-center justify-center bg-surfaceContainerHigh border border-outlineGhost text-onSurfaceVariant hover:bg-surfaceContainerHighest hover:text-primary transition-all duration-300"
+      className="w-9 h-9 rounded-full flex items-center justify-center bg-surfaceContainerHigh border border-outlineGhost text-onSurfaceVariant hover:text-primary hover:border-primary/20 transition-colors cursor-pointer"
     >
       {theme === 'dark' ? (
         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

@@ -4,10 +4,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { loginUser, signupUser } from '../services/api';
 
-interface AuthModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
+interface AuthModalProps { isOpen: boolean; onClose: () => void; }
 
 function AuthModalContent({ onClose }: { onClose: () => void }) {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
@@ -17,133 +14,42 @@ function AuthModalContent({ onClose }: { onClose: () => void }) {
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setMessage('');
-
+    e.preventDefault(); setLoading(true); setMessage('');
     try {
       if (mode === 'login') {
         const data = await loginUser({ email, password });
-        if (data.session) {
-          localStorage.setItem('civicassist.session', JSON.stringify(data.session));
-          setMessage('Logged in successfully!');
-          setTimeout(() => {
-            onClose();
-            window.location.reload();
-          }, 500);
-        }
+        if (data.session) { localStorage.setItem('civicassist.session', JSON.stringify(data.session)); setMessage('Logged in!'); setTimeout(() => { onClose(); window.location.reload(); }, 500); }
       } else {
-        await signupUser({ email, password });
-        setMessage('Check your email to confirm signup.');
+        await signupUser({ email, password }); setMessage('Check your email to confirm.');
       }
-    } catch {
-      setMessage(mode === 'login' ? 'Login failed. Check credentials.' : 'Signup failed.');
-    } finally {
-      setLoading(false);
-    }
+    } catch { setMessage(mode === 'login' ? 'Login failed.' : 'Signup failed.'); }
+    finally { setLoading(false); }
   };
 
-  // Close on Escape key
   useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', handleEsc);
-    return () => document.removeEventListener('keydown', handleEsc);
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', h); return () => document.removeEventListener('keydown', h);
   }, [onClose]);
 
   return (
-    <div
-      style={{ position: 'fixed', inset: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-    >
-      {/* Backdrop */}
-      <div
-        onClick={onClose}
-        style={{
-          position: 'absolute',
-          inset: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.75)',
-          backdropFilter: 'blur(8px)',
-        }}
-      />
-
-      {/* Modal Card */}
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 1,
-          width: '100%',
-          maxWidth: '420px',
-          margin: '0 16px',
-          backgroundColor: 'rgba(23, 31, 51, 0.97)',
-          backdropFilter: 'blur(20px)',
-          borderRadius: '1.5rem',
-          padding: '2.5rem',
-          border: '1px solid rgba(69, 70, 82, 0.15)',
-          boxShadow: '0 20px 80px rgba(0,0,0,0.6), 0 0 40px rgba(68,216,241,0.05)',
-          animation: 'slideUp 0.3s ease-out',
-        }}
-      >
-        {/* Close */}
-        <button
-          onClick={onClose}
-          className="absolute top-5 right-5 text-onSurfaceVariant hover:text-onSurface transition-colors text-xl leading-none"
-        >
-          ✕
-        </button>
-
-        <h2 className="headline-md mb-2">{mode === 'login' ? 'Welcome Back' : 'Create Account'}</h2>
-        <p className="body-sm text-onSurfaceVariant mb-8">
-          {mode === 'login' ? 'Access your saved preferences' : 'Start tracking your eligibility'}
-        </p>
-
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label className="label-text block mb-2">Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              className="w-full bg-transparent border-b border-outlineVariant text-onSurface font-body pb-3 outline-none focus:border-primary transition-colors"
-              placeholder="you@example.com"
-              required
-            />
-          </div>
-          <div>
-            <label className="label-text block mb-2">Password</label>
-            <input
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              className="w-full bg-transparent border-b border-outlineVariant text-onSurface font-body pb-3 outline-none focus:border-primary transition-colors"
-              placeholder="••••••••"
-              required
-            />
-          </div>
-
-          {message && (
-            <p className={`body-sm ${message.includes('fail') ? 'text-error' : 'text-primary'}`}>
-              {message}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-gradient-to-br from-primary to-primaryContainer text-onPrimary rounded-full py-3.5 font-body font-semibold text-sm transition-all shadow-[0_4px_20px_rgba(68,216,241,0.15)] hover:-translate-y-0.5 hover:shadow-[0_6px_24px_rgba(68,216,241,0.25)] disabled:opacity-50"
-          >
+    <div style={{ position: 'fixed', inset: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+      <div className="relative z-10 w-full max-w-[400px] mx-4 bg-surfaceContainerLowest border border-outlineGhost rounded-2xl p-8 shadow-xl animate-scale-in">
+        <button onClick={onClose} className="absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center text-onSurfaceVariant hover:text-onSurface hover:bg-surfaceContainerHigh transition-colors">✕</button>
+        <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center mb-5"><span className="text-sm font-bold text-onPrimary">CA</span></div>
+        <h2 className="headline-md mb-1">{mode === 'login' ? 'Welcome Back' : 'Create Account'}</h2>
+        <p className="body-sm text-onSurfaceVariant mb-6">{mode === 'login' ? 'Access your saved data.' : 'Start tracking your eligibility.'}</p>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div><label className="label-text block mb-1.5">Email</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full input-field" placeholder="you@example.com" required /></div>
+          <div><label className="label-text block mb-1.5">Password</label><input type="password" value={password} onChange={e => setPassword(e.target.value)} className="w-full input-field" placeholder="••••••••" required /></div>
+          {message && <div className={`text-sm py-2 px-3 rounded-lg ${message.includes('fail') ? 'bg-errorContainer/30 text-error' : 'bg-primary/8 text-primary'}`}>{message}</div>}
+          <button type="submit" disabled={loading} className="btn-primary w-full disabled:opacity-50">
             {loading ? 'Processing...' : mode === 'login' ? 'Sign In' : 'Sign Up'}
           </button>
         </form>
-
-        <p className="text-center mt-6 body-sm text-onSurfaceVariant">
+        <p className="text-center mt-5 body-sm text-onSurfaceVariant">
           {mode === 'login' ? "Don't have an account? " : 'Already registered? '}
-          <button
-            onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setMessage(''); }}
-            className="text-primary hover:underline font-medium"
-          >
-            {mode === 'login' ? 'Sign Up' : 'Sign In'}
-          </button>
+          <button onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setMessage(''); }} className="text-primary font-semibold hover:underline">{mode === 'login' ? 'Sign Up' : 'Sign In'}</button>
         </p>
       </div>
     </div>
@@ -152,16 +58,7 @@ function AuthModalContent({ onClose }: { onClose: () => void }) {
 
 export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
   const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
+  useEffect(() => { setMounted(true); }, []);
   if (!isOpen || !mounted) return null;
-
-  // Portal renders at document.body level, escaping all parent stacking contexts
-  return createPortal(
-    <AuthModalContent onClose={onClose} />,
-    document.body
-  );
+  return createPortal(<AuthModalContent onClose={onClose} />, document.body);
 }
