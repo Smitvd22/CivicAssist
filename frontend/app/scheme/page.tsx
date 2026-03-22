@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { fetchSchemeById, fetchSimilarSchemes, generateSchemeVideo } from '../../services/api';
 import { addOptedScheme } from '../../services/profileApi';
 import { Scheme } from '../../types';
+import { useDynamicResultsPath } from '../../hooks/useDynamicResultsPath';
 
 type VideoStatus = 'idle' | 'loading' | 'ready' | 'error' | 'disabled';
 
@@ -22,6 +23,7 @@ function SchemeContent() {
   const [videoInitiated, setVideoInitiated] = useState(false);
   const [applyStatus, setApplyStatus] = useState<'idle' | 'saving' | 'success' | 'error'>('idle');
   const [applyMessage, setApplyMessage] = useState('');
+  const { path: dynamicResultsPath } = useDynamicResultsPath();
 
   useEffect(() => {
     async function load() {
@@ -94,7 +96,7 @@ function SchemeContent() {
   const backParams = new URLSearchParams(searchParams.toString());
   backParams.delete('id');
   const backQuery = backParams.toString();
-  const backHref = backQuery ? `/results?${backQuery}` : '/results';
+  const backHref = backQuery ? `/results?${backQuery}` : dynamicResultsPath || '/results';
 
   const handleApplyClick = async () => {
     if (!scheme) return;

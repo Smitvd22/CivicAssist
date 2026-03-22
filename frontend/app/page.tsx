@@ -1,7 +1,20 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { fetchProfile } from '../services/profileApi';
+import {
+  INITIAL_ANSWERS,
+  AnswerState,
+  answersReady,
+  buildSearchParams,
+  cacheAnswers,
+  clearCachedAnswers,
+  hasSessionToken,
+  loadCachedAnswers,
+  profileToAnswers
+} from '../utils/userFilters';
+import { useDynamicResultsPath } from '../hooks/useDynamicResultsPath';
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Other'];
 const CATEGORY_OPTIONS = ['General', 'OBC', 'SC', 'ST', 'EWS'];
@@ -17,6 +30,7 @@ const STEPS = [
   { id: 2, label: 'Economic', icon: '💰' },
   { id: 3, label: 'Social', icon: '🎓' },
 ];
+
 
 function Chip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
@@ -44,43 +58,57 @@ export default function HomePage() {
   const router = useRouter();
   const formRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(1);
-  const [answers, setAnswers] = useState({
-    age: '', income: '', gender: '', category: '', occupation: '',
-    education: '', state: '', disability: false, isStudent: false, isBpl: false,
-  });
+  const [answers, setAnswers] = useState<AnswerState>({ ...INITIAL_ANSWERS });
+  const [prefillSource, setPrefillSource] = useState<'profile' | 'cache' | null>(null);
+  const { path: dynamicResultsPath } = useDynamicResultsPath();
 
-  const set = (field: string, value: string | boolean) =>
+  const set = <K extends keyof AnswerState>(field: K, value: AnswerState[K]) =>
     setAnswers(prev => ({ ...prev, [field]: value }));
 
   const scrollToForm = () => {
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
+  useEffect(() => {
+    const cached = loadCachedAnswers();
+    if (cached) {
+      setAnswers(prev => ({ ...prev, ...cached }));
+      setPrefillSource('cache');
+      setStep(3);
+    }
+  }, []);
 
-  const ageToNumber = (range: string) => {
-    const map: Record<string, number> = { '1-10': 5, '11-20': 15, '21-40': 30, '41-60': 50, '60+': 65 };
-    return map[range] || 25;
-  };
-
-  const incomeToNumber = (range: string) => {
-    const map: Record<string, number> = {
-      'Below ₹1L': 80000, '₹1L-₹2.5L': 175000, '₹2.5L-₹5L': 375000, '₹5L-₹10L': 750000, 'Above ₹10L': 1200000,
+  useEffect(() => {
+    if (!hasSessionToken()) return;
+    let cancelled = false;
+    async function hydrateProfile() {
+      try {
+        const profile = await fetchProfile();
+        if (!profile || cancelled) return;
+        const mapped = profileToAnswers(profile);
+        setAnswers(prev => ({ ...prev, ...mapped }));
+        setPrefillSource('profile');
+        setStep(3);
+      } catch (error) {
+        // ignore missing profile
+      }
+    }
+    hydrateProfile();
+    return () => {
+      cancelled = true;
     };
-    return map[range] || 300000;
-  };
+  }, []);
 
-  const handleSubmit = () => {
-    const params = new URLSearchParams();
-    if (answers.age) params.set('age', String(ageToNumber(answers.age)));
-    if (answers.income) params.set('income', String(incomeToNumber(answers.income)));
-    if (answers.gender) params.set('gender', answers.gender);
-    if (answers.category) params.set('category', answers.category);
-    if (answers.occupation) params.set('occupation', answers.occupation);
-    if (answers.education) params.set('education', answers.education);
-    if (answers.state) params.set('state', answers.state);
-    if (answers.disability) params.set('disability', 'true');
-    if (answers.isStudent) params.set('isStudent', 'true');
-    if (answers.isBpl) params.set('isBpl', 'true');
-    router.push(`/results?${params.toString()}`);
+  const handleSubmit = (override?: AnswerState) => {
+    const payload = override || answers;
+    const params = buildSearchParams(payload);
+    if (!hasSessionToken()) {
+      cacheAnswers(payload);
+    } else {
+      clearCachedAnswers();
+    }
+    const query = params.toString();
+    const target = query ? `/results?${query}` : dynamicResultsPath || '/results';
+    router.push(target);
   };
 
   return (
@@ -94,12 +122,29 @@ export default function HomePage() {
         <p className="body-md text-onSurfaceVariant mt-6 max-w-xl">
           Answer a few simple questions about yourself and instantly discover every government scheme you're eligible for — with clear guidance on how to apply.
         </p>
-        <button
-          onClick={scrollToForm}
-          className="mt-10 bg-gradient-to-br from-primary to-primaryContainer text-onPrimary rounded-full px-10 py-4 font-body font-bold text-base transition-all shadow-[0_4px_30px_rgba(68,216,241,0.2)] hover:-translate-y-1 hover:shadow-[0_8px_40px_rgba(68,216,241,0.35)] hover:brightness-110 border-none cursor-pointer"
-        >
-          Get Started →
-        </button>
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+          <button
+            onClick={scrollToForm}
+            className="bg-gradient-to-br from-primary to-primaryContainer text-onPrimary rounded-full px-10 py-4 font-body font-bold text-base transition-all shadow-[0_4px_30px_rgba(68,216,241,0.2)] hover:-translate-y-1 hover:shadow-[0_8px_40px_rgba(68,216,241,0.35)] hover:brightness-110 border-none cursor-pointer"
+          >
+            Get Started →
+          </button>
+          {prefillSource === 'profile' && answersReady(answers) && (
+            <button
+              onClick={() => handleSubmit(answers)}
+              className="rounded-full border border-primary/30 px-8 py-4 font-body font-bold text-base text-primary hover:bg-primary/10 transition-all"
+            >
+              Find Schemes From My Profile
+            </button>
+          )}
+        </div>
+        {prefillSource && (
+          <p className="mt-3 text-xs text-onSurfaceVariant">
+            {prefillSource === 'profile'
+              ? 'We pre-filled your answers using the saved profile information.'
+              : 'Using the last filters you tried on this device.'}
+          </p>
+        )}
       </section>
 
       {/* ═══ FEATURES ═══ */}
@@ -238,7 +283,7 @@ export default function HomePage() {
               </button>
             ) : (
               <button
-                onClick={handleSubmit}
+                onClick={() => handleSubmit()}
                 className="px-10 py-3 rounded-full font-body text-sm font-bold bg-gradient-to-br from-primary to-primaryContainer text-onPrimary shadow-[0_4px_20px_rgba(68,216,241,0.15)] hover:-translate-y-0.5 hover:shadow-[0_6px_28px_rgba(68,216,241,0.25)] transition-all"
               >
                 Find My Schemes ✨

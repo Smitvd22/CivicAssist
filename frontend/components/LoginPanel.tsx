@@ -3,6 +3,10 @@
 import { ChangeEvent, FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { loginUser, signupUser } from '../services/api';
+import { saveProfile } from '../services/profileApi';
+
+const ANSWER_CACHE_KEY = 'civicassist.cachedAnswers';
+const PROFILE_CACHE_KEY = 'civicassist.cachedProfile';
 
 export default function LoginPanel() {
   const [formState, setFormState] = useState({ email: '', password: '' });
@@ -10,6 +14,20 @@ export default function LoginPanel() {
   const [message, setMessage] = useState('');
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const router = useRouter();
+
+  const syncCachedProfile = async () => {
+    if (typeof window === 'undefined') return;
+    const cached = localStorage.getItem(PROFILE_CACHE_KEY);
+    if (!cached) return;
+    try {
+      const payload = JSON.parse(cached);
+      await saveProfile(payload);
+      localStorage.removeItem(PROFILE_CACHE_KEY);
+      localStorage.removeItem(ANSWER_CACHE_KEY);
+    } catch (error) {
+      console.warn('Unable to sync cached profile', error);
+    }
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -21,6 +39,7 @@ export default function LoginPanel() {
         payload = await loginUser(formState);
         if (typeof window !== 'undefined') {
           localStorage.setItem('civicassist.session', JSON.stringify(payload));
+          await syncCachedProfile();
         }
         setMessage('Session established. Tokens available in response payload.');
         setTimeout(() => {

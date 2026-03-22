@@ -5,6 +5,7 @@ import { Space_Grotesk, Manrope } from 'next/font/google';
 import ProfileMenu from '../components/ProfileMenu';
 import ThemeToggle from '../components/ThemeToggle';
 import Link from 'next/link';
+import ExploreLink from '../components/ExploreLink';
 
 const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk' });
 const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope' });
@@ -37,7 +38,8 @@ export default function RootLayout({
             </Link>
             <nav className="flex items-center gap-4 text-sm font-body text-onSurfaceVariant">
               <Link href="/" className="hidden sm:inline hover:text-primary transition-colors">Home</Link>
-              <Link href="/results" className="hidden sm:inline hover:text-primary transition-colors">Explore</Link>
+              <ExploreLink className="hidden sm:inline hover:text-primary transition-colors" />
+              <Link href="/applied" className="hidden sm:inline hover:text-primary transition-colors">Applied</Link>
               <ThemeToggle />
               <ProfileMenu />
             </nav>
