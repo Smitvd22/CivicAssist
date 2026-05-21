@@ -1,4 +1,19 @@
-require('dotenv').config();
+// Load .env in development if dotenv is available; in some hosts
+// platform-provided env vars are used and dotenv may not be installed.
+try {
+  // eslint-disable-next-line global-require
+  const dotenv = require('dotenv');
+  if (dotenv && typeof dotenv.config === 'function') {
+    dotenv.config();
+  }
+} catch (err) {
+  if (err && err.code === 'MODULE_NOT_FOUND') {
+    // dotenv not installed in target environment — continue without it
+    console.warn('dotenv module not found; continuing without loading .env');
+  } else {
+    throw err;
+  }
+}
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
