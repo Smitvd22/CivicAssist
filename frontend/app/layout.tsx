@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { Space_Grotesk, Manrope } from 'next/font/google';
 import ProfileMenu from '../components/ProfileMenu';
 import ThemeToggle from '../components/ThemeToggle';
+import Image from 'next/image';
 import Link from 'next/link';
 import ExploreLink from '../components/ExploreLink';
 
@@ -12,8 +13,14 @@ const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope' });
 
 export const metadata: Metadata = {
   title: 'CivicAssist — Smart Government Scheme Finder',
-  description: 'Discover government schemes you are eligible for. Powered by intelligent matching.'
+  description: 'Discover government schemes you are eligible for. Powered by intelligent matching.',
+  icons: {
+    icon: '/CivicAssistLogo.png',
+    shortcut: '/CivicAssistLogo.png',
+    apple: '/CivicAssistLogo.png'
+  }
 };
+
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -31,9 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="sticky top-0 z-40 bg-surface/80 backdrop-blur-xl border-b border-outlineGhost">
           <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3 lg:px-10">
             <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-                <span className="text-xs font-bold text-onPrimary">CA</span>
-              </div>
+              <Image src="/CivicAssistLogo.png" alt="CivicAssist logo" width={32} height={32} className="rounded-lg object-cover" priority />
               <span className="font-display text-lg font-bold tracking-tight">CivicAssist</span>
             </Link>
 
