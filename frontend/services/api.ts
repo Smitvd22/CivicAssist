@@ -1,6 +1,6 @@
 import { Scheme, EvaluationResponse, UserAnswers, SchemeVideoResponse } from '../types';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+const API_BASE = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
 
 export async function fetchSchemes(): Promise<Scheme[]> {
   const res = await fetch(`${API_BASE}/schemes`);
